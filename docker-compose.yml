@@ -1,6 +1,5 @@
 services:
   t9-battle:
-    image: t9-sms-battle:latest
     # Fehlt das Image lokal, baut `docker compose up` es aus dem Dockerfile
     # (kein Versuch, es aus einer Registry zu ziehen).
     # Nach Code-Änderungen neu bauen: docker compose up -d --build
