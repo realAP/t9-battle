@@ -1,0 +1,20 @@
+{
+  "name": "t9-sms-battle",
+  "version": "1.0.0",
+  "private": true,
+  "description": "T9-SMS-Battle für die Weihnachtsfeier: Nokia-Handy im Browser, Split-Screen fürs TV",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.4"
+  }
+}

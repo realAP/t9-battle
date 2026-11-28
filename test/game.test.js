@@ -1,0 +1,80 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { compare, rank } from '../public/shared/score.js';
+import { COUNTDOWN_MS, Game } from '../src/game.js';
+
+test('compare: exakt, Groß/Klein zählt, Rand-Leerzeichen nicht', () => {
+  assert.equal(compare('Frohe Weihnachten!', 'Frohe Weihnachten! ').errors, 0);
+  assert.equal(compare('Frohe Weihnachten!', 'frohe Weihnachten!').errors, 1);
+  assert.equal(compare('Frohe Weihnachten!', 'Frohe Weihnachten').errors, 1);
+  assert.equal(compare('Hallo', 'Hxllo').segments.map((s) => s.t).join(','), 'ok,sub,ok');
+});
+
+test('rank: fehlerfrei & schnell gewinnt, dann wenige Fehler, dann nicht gesendet', () => {
+  const r = rank([
+    { playerId: 'a', status: 'sent', errors: 1, elapsedMs: 5000 },
+    { playerId: 'b', status: 'sent', errors: 0, elapsedMs: 9000 },
+    { playerId: 'c', status: 'dnf', errors: 3, elapsedMs: null },
+    { playerId: 'd', status: 'sent', errors: 0, elapsedMs: 8000 },
+    { playerId: 'e', status: 'sent', errors: 4, elapsedMs: 3000 },
+  ]);
+  assert.deepEqual(r.map((x) => x.playerId), ['d', 'b', 'a', 'e', 'c']);
+  assert.equal(r[0].winner, true);
+  assert.equal(r[1].winner, false);
+});
+
+test('rank: ohne fehlerfreie Abgabe kein Sieg', () => {
+  const r = rank([{ playerId: 'a', status: 'sent', errors: 2, elapsedMs: 1000 }]);
+  assert.equal(r[0].winner, false);
+});
+
+test('Runde: Countdown, Senden, automatisches Ende, Gesamtwertung', () => {
+  const g = new Game();
+  g.addPlayers(2);
+  const [a, b] = g.players;
+  g.startRound('Hallo du', 60, 0);
+  assert.equal(g.phase, 'countdown');
+  assert.equal(g.send(a.id, 'Hallo du', 100), null, 'vor dem Start kein Senden');
+  g.tick(COUNTDOWN_MS);
+  assert.equal(g.phase, 'running');
+  g.send(b.id, 'Hallo Du', COUNTDOWN_MS + 4000);
+  g.send(a.id, 'Hallo du ', COUNTDOWN_MS + 6000);
+  assert.equal(g.phase, 'finished');
+  assert.equal(g.round.results[0].playerId, a.id);
+  assert.equal(g.round.results[0].winner, true);
+  assert.equal(g.round.results[1].errors, 1);
+  assert.equal(g.scoreboard()[0].wins, 1);
+  assert.equal(g.history.length, 1);
+});
+
+test('Runde: Zeitlimit → nicht gesendet mit bisherigem Text', () => {
+  const g = new Game();
+  g.addPlayers(1);
+  const [a] = g.players;
+  g.startRound('Test', 15, 0);
+  g.tick(COUNTDOWN_MS);
+  g.live(a.id, { text: 'Te', composing: 'st' });
+  g.tick(COUNTDOWN_MS + 15000);
+  assert.equal(g.phase, 'finished');
+  assert.equal(g.round.results[0].status, 'dnf');
+  assert.equal(g.round.results[0].sentText, 'Test');
+  assert.equal(g.round.results[0].winner, false);
+});
+
+test('Zieltext erst nach Countdown sichtbar', () => {
+  const g = new Game();
+  g.addPlayers(1);
+  g.startRound('Geheim', 60, 0);
+  assert.equal(g.publicState(0).round.target, null);
+  assert.equal(g.playerState(g.players[0].id, 0).round.target, null);
+  g.tick(COUNTDOWN_MS);
+  assert.equal(g.publicState(COUNTDOWN_MS).round.target, 'Geheim');
+});
+
+test('Tokens landen nicht im öffentlichen Zustand', () => {
+  const g = new Game();
+  g.addPlayers(3);
+  const json = JSON.stringify(g.publicState(0));
+  for (const p of g.players) assert.ok(!json.includes(p.token));
+  assert.ok(!json.includes(g.adminToken));
+});

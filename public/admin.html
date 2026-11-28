@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>T9-SMS-Battle · Spielleitung</title>
+  <link rel="stylesheet" href="/common.css">
+  <link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+  <header class="bar">
+    <h1>✉ T9-SMS-Battle <span>Spielleitung</span></h1>
+    <div class="conn" id="conn">verbinde…</div>
+  </header>
+
+  <div class="msg" id="msg" hidden></div>
+
+  <main class="layout">
+    <section class="card round-card">
+      <h2>Runde</h2>
+      <div id="roundStatus" class="round-status"></div>
+      <div id="roundForm">
+        <label>Zieltext
+          <select id="textSelect"></select>
+        </label>
+        <label>oder eigener Text (max. 160 Zeichen)
+          <input id="customText" maxlength="160" placeholder="z. B. Wer hat meinen Glühwein getrunken?">
+        </label>
+        <label class="inline">Zeitlimit
+          <input id="timeLimit" type="number" min="15" max="900" value="180"> Sekunden
+        </label>
+        <button class="btn primary big" id="startBtn">Runde starten (3-2-1)</button>
+      </div>
+      <button class="btn danger" id="endBtn" hidden>Runde jetzt beenden</button>
+      <div id="progress"></div>
+    </section>
+
+    <section class="card">
+      <h2>TV / Beamer</h2>
+      <p class="muted">Diese Seite im Vollbild auf dem großen Bildschirm öffnen (F11). Der Zieltext steht dort und auf den Handys.</p>
+      <div class="row">
+        <a class="btn" id="tvOpen" target="_blank" rel="noopener">TV-Ansicht öffnen</a>
+        <button class="btn" id="tvCopy">Link kopieren</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="tvRound">TV: Runde</button>
+        <button class="btn" id="tvBoard">TV: Gesamtwertung</button>
+      </div>
+    </section>
+
+    <section class="card wide">
+      <h2>Spieler:innen</h2>
+      <div class="row">
+        <input id="addCount" type="number" min="1" max="12" value="5" class="num">
+        <button class="btn primary" id="addBtn">Spieler:innen anlegen</button>
+        <span class="muted">Jede:r bekommt einen eigenen QR-Code. Die Codes stehen auch auf dem TV, solange niemand verbunden ist.</span>
+      </div>
+      <div id="players" class="players"></div>
+    </section>
+
+    <section class="card">
+      <h2>Zieltexte</h2>
+      <p class="muted">Ein Text pro Zeile. Gewertet wird exakt gegen diesen Text: Groß-/Kleinschreibung, Umlaute und Satzzeichen zählen.</p>
+      <textarea id="texts" rows="8"></textarea>
+      <button class="btn" id="saveTexts">Texte speichern</button>
+    </section>
+
+    <section class="card">
+      <h2>Gesamtwertung</h2>
+      <div id="board"></div>
+      <button class="btn danger small" id="resetBtn">Alle Ergebnisse löschen</button>
+    </section>
+
+    <section class="card wide">
+      <h2>Einstellungen</h2>
+      <label>Adresse für die QR-Codes (so müssen die Handys den Server erreichen)
+        <div class="row">
+          <input id="baseUrl" placeholder="z. B. http://192.168.1.20:3000">
+          <button class="btn" id="saveBase">Übernehmen</button>
+        </div>
+      </label>
+      <p class="muted" id="baseInfo"></p>
+      <button class="btn small" id="reloadBtn">Alle Handys & TV neu laden</button>
+    </section>
+  </main>
+
+  <dialog id="qrDialog"><div id="qrBig"></div><p id="qrName"></p><form method="dialog"><button class="btn">Schließen</button></form></dialog>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/admin.js"></script>
+</body>
+</html>

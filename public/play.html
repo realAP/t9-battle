@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0d1b2a">
+  <title>T9-SMS-Battle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/common.css">
+  <link rel="stylesheet" href="/play.css">
+</head>
+<body>
+  <header class="target" id="target">
+    <div class="target-head"><span id="round">T9-SMS-Battle</span><span id="clock"></span></div>
+    <div class="target-text" id="targetText">Warte auf die Spielleitung…</div>
+  </header>
+
+  <main class="phone">
+    <div class="speaker"></div>
+    <div class="nk screen" id="screen"></div>
+
+    <div class="nav">
+      <button class="key soft" data-key="L" id="softL"><span class="bar"></span></button>
+      <div class="navi">
+        <button class="key arrow" data-key="U" aria-label="hoch">▲</button>
+        <button class="key arrow" data-key="D" aria-label="runter">▼</button>
+      </div>
+      <button class="key soft" data-key="R" id="softR"><span class="bar"></span></button>
+    </div>
+
+    <div class="pad">
+      <button class="key" data-key="1"><b>1</b><small>.,?!</small></button>
+      <button class="key" data-key="2"><b>2</b><small>abc</small></button>
+      <button class="key" data-key="3"><b>3</b><small>def</small></button>
+      <button class="key" data-key="4"><b>4</b><small>ghi</small></button>
+      <button class="key" data-key="5"><b>5</b><small>jkl</small></button>
+      <button class="key" data-key="6"><b>6</b><small>mno</small></button>
+      <button class="key" data-key="7"><b>7</b><small>pqrs</small></button>
+      <button class="key" data-key="8"><b>8</b><small>tuv</small></button>
+      <button class="key" data-key="9"><b>9</b><small>wxyz</small></button>
+      <button class="key" data-key="*"><b>*</b><small>T9 +</small></button>
+      <button class="key" data-key="0"><b>0</b><small>␣</small></button>
+      <button class="key" data-key="#"><b>#</b><small>Aa · T9</small></button>
+    </div>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/play.js"></script>
+</body>
+</html>

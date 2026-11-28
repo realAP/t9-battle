@@ -1,0 +1,15 @@
+services:
+  t9-battle:
+    build: .
+    ports:
+      - "2000:2000"
+    environment:
+      # Adresse, unter der die Handys den Server erreichen (steht in den QR-Codes)
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      # optional fester Admin-Link: /admin/<ADMIN_TOKEN>
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+    volumes:
+      - t9-data:/data
+    restart: unless-stopped
+volumes:
+  t9-data:

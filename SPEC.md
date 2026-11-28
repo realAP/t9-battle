@@ -1,0 +1,89 @@
+# Spec: T9-SMS-Battle v1 (Weihnachtsfeier)
+
+Stand: 28.11.2026 · ersetzt den Entwurf `../SPEC.md` vom 19.11.2026 für die erste spielbare Version.
+
+## Idee
+
+Mehrere Kolleg:innen tippen gleichzeitig dieselbe SMS auf einem nachgebauten Nokia-Handy mit T9 im eigenen Smartphone-Browser. Ein großer Bildschirm zeigt alle Handys nebeneinander im Split-Screen wie bei alten Konsolenspielen, so dass das Publikum jeden Tastendruck sieht. Gewonnen hat, wer **am schnellsten und ohne einen einzigen Fehler** sendet.
+
+## Drei Ansichten
+
+| Ansicht | URL | Gerät | Zeigt | Kann |
+| --- | --- | --- | --- | --- |
+| Spielleitung | `/admin/<admin-token>` | Laptop | Spieler:innen mit QR-Codes, Rundensteuerung, Status (tippt / gesendet), Ergebnisse | Spieler:innen anlegen, umbenennen, entfernen, Link erneuern; Zieltexte pflegen; Runde starten/beenden; TV umschalten |
+| TV | `/tv/<tv-token>` | Großer Bildschirm / Beamer (Vollbild) | Lobby mit QR-Codes, Zieltext, Split-Screen aller Handys live, Rangliste, Gesamtwertung | nur zuschauen |
+| Handy | `/p/<spieler-token>` | Smartphone je Spieler:in | Zieltext oben, darunter das Nokia | T9 tippen, über *Optionen → Senden* abschicken |
+
+**Wer sieht den Zieltext?** Das TV und die Handys, und zwar erst ab „Los!“. Die Admin-Seite zeigt beim Spielen nur den Status („tippt…“, „✓ gesendet 0:12,3“), nicht die getippten Texte. Der Laptop der Spielleitung hängt also nicht am TV: Auf dem TV läuft die eigene TV-Seite, z. B. in einem zweiten Browserfenster auf dem zweiten Bildschirm.
+
+## Ablauf
+
+```mermaid
+stateDiagram-v2
+    [*] --> Lobby: Spieler:innen anlegen
+    Lobby --> Countdown: Admin wählt Text, „Runde starten“
+    Countdown --> Läuft: 3-2-1
+    Läuft --> Ergebnis: alle gesendet / Zeitlimit / Admin beendet
+    Ergebnis --> Countdown: nächste Runde
+    Ergebnis --> Gesamtwertung: Admin schaltet TV um
+```
+
+1. **Spieler:innen anlegen:** Die Spielleitung legt N Spieler:innen an (Standard 5, max. 12). Jede:r bekommt einen eigenen Link mit 128-Bit-Zufallstoken und einen QR-Code dazu. Die Namen vergibt die Spielleitung (Standard „Spieler 1…n“).
+2. **Lobby:** Das TV zeigt pro Spieler:in eine Kachel. Wer noch nicht verbunden ist, hat dort seinen QR-Code, wer verbunden ist, ein ✓. Die QR-Codes stehen auch auf der Admin-Seite (zum Vergrößern anklicken).
+3. **Runde starten:** Die Spielleitung wählt einen vorbereiteten Text oder gibt einen eigenen ein (max. 160 Zeichen), setzt das Zeitlimit (Standard 180 s) und startet. Alle angelegten Spieler:innen nehmen teil.
+4. **Countdown:** 3 s lang groß auf TV und Handy. Der Zieltext bleibt bis „Los!“ verborgen; das Handy vibriert beim Start.
+5. **Läuft:** Jeder Tastendruck geht an den Server und erscheint sofort in der Kachel auf dem TV, mit Text, aktuellem T9-Wort (invertiert) und Uhr. Gesendet wird über *Optionen → Senden*.
+6. **Ende:** Die Runde endet automatisch, sobald alle gesendet haben oder das Zeitlimit abgelaufen ist; die Spielleitung kann auch vorher beenden. Wer nicht gesendet hat, steht mit „nicht gesendet“ und dem bisher getippten Text unten in der Liste.
+7. **Ergebnis:** Das TV zeigt die Rangliste mit allen gesendeten SMS; Fehler sind rot markiert, fehlende Zeichen durchgestrichen. Das Handy zeigt den eigenen Platz.
+
+## Wertung
+
+- **Vergleich:** exakt gegen den vorgegebenen Text, ohne Grammatik- oder Rechtschreibprüfung. Groß-/Kleinschreibung, Umlaute und Satzzeichen zählen. Nur Leerzeichen am Anfang und Ende werden ignoriert.
+- **Fehler:** Levenshtein-Distanz, also falsche, fehlende und überzählige Zeichen.
+- **Zeit:** Server-Uhr vom Ende des Countdowns bis zum Eingang von „Senden“.
+- **Rangliste:**
+  1. fehlerfrei, nach Zeit (der oder die Schnellste gewinnt die Runde)
+  2. mit Fehlern, nach Fehlerzahl, dann nach Zeit
+  3. nicht gesendet
+- **Kein Sieg ohne fehlerfreie SMS:** Hat niemand fehlerfrei gesendet, gibt es in der Runde keine:n Gewinner:in; Platz 1 hat dann die wenigsten Fehler.
+- **Gesamtwertung:** Siege, dann Zahl fehlerfreier Runden, dann Bestzeit.
+
+## Handy: Nokia mit T9
+
+- Display im Grünton mit Pixelschrift, darunter zwei Softkeys, eine Navigationstaste ▲▼ und die Zifferntastatur. Die Systemtastatur des Smartphones bleibt aus.
+- **2–9:** T9. Angezeigt wird das häufigste passende Wort; mitten im Wort sieht man passende Wortanfänge.
+- **\*:** nächster Vorschlag.
+- **0:** übernimmt das Wort und setzt ein Leerzeichen.
+- **1:** Satzzeichen per Mehrfachdruck (`. , ? ! ' - :`).
+- **#:** kurz drücken wechselt Groß/Klein (Abc → abc → ABC), lang drücken schaltet T9 aus und an (Multi-Tap).
+- **Rechter Softkey „Löschen“:** kurz löscht ein Zeichen, lang löscht alles. **Langes Drücken einer Ziffer** fügt die Ziffer selbst ein.
+- **Unbekanntes Wort:** Der linke Softkey wird zu „Buchst.“. Damit buchstabiert man das Wort per Multi-Tap, danach kennt das Handy es.
+- **Linker Softkey „Optionen“:** Senden / T9 aus|ein / Alles löschen.
+- **Wörterbuch:** die 30.000 häufigsten deutschen Wörter (FrequencyWords, CC BY-SA 4.0). Wörter aus dem Zieltext, die fehlen, werden hinten angehängt; sie verlieren also gegen häufigere Wörter mit gleicher Tastenfolge, und genau das macht den Spaß aus. Wörter, die im Zieltext mitten im Satz groß stehen (Substantive), schlägt T9 in dieser Schreibweise vor.
+- Wer die Seite neu lädt, verliert den bereits übernommenen Text nicht (`localStorage`); die Uhr läuft weiter.
+
+## Technik
+
+- **Node.js ≥ 22**, ein Prozess: Express für die Seiten, Socket.IO für Live-Daten, `qrcode` für die QR-SVGs.
+- **Frontend:** Vanilla-JS-Module ohne Build-Schritt. T9-Engine und Wertung (`public/shared/`) nutzen Browser und Server gemeinsam.
+- **Der Server ist die einzige Instanz für Uhr und Wertung.** Die T9-Logik läuft im Browser, damit sich die Tasten ohne Verzögerung anfühlen.
+- **Speicher:** In-Memory, gespiegelt nach `DATA_DIR/state.json` (Tokens, Spieler:innen, Texte, Ergebnisse). Eine laufende Runde übersteht einen Neustart nicht.
+- **Zugriff:** Wer den Link hat, ist drin. Admin-, TV- und Spieler-Tokens sind getrennt. Die TV-Seite und die Handys bekommen nie Admin- oder fremde Spieler-Tokens. Ausnahme: Das TV zeigt in der Lobby die QR-Codes noch nicht verbundener Handys.
+- **QR-Adresse:** Die Adresse in den QR-Codes kommt aus dem Feld auf der Admin-Seite, sonst aus `PUBLIC_URL`, sonst aus der automatisch erkannten LAN-IP.
+- **Hosting:** Dockerfile und `docker-compose.yml`. HTTPS ist optional; nur das Wach-Halten des Bildschirms (Wake Lock) braucht es.
+
+## Nicht in v1
+
+- Menüweg *Menü → Mitteilungen → Verfassen* (aus dem Entwurf), Klingeltöne
+- Namenseingabe auf dem Handy, Beitreten über einen gemeinsamen Link
+- Strafsekunden-Modell, CSV-Export
+- Mehrere Events oder Räume parallel
+
+## Abnahme
+
+- [x] Admin legt 5 Spieler:innen an, jede:r bekommt einen eigenen QR-Code
+- [x] TV zeigt Split-Screen mit Live-Text; Zieltext auf TV und Handy
+- [x] Exakter Vergleich, Rangliste „schnellste fehlerfreie SMS gewinnt“
+- [x] Alle vorbereiteten Standardtexte sind mit T9 tippbar (Test)
+- [ ] Generalprobe auf echten Handys (iOS Safari, Android Chrome) im Firmen-WLAN
+- [ ] TV-Ansicht auf dem echten Bildschirm in 1920×1080 geprüft
