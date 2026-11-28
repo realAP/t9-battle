@@ -6,15 +6,15 @@ Weihnachtsfeier-Spiel: Alle tippen dieselbe SMS auf einem Nokia-Handy mit T9 im 
 
 ```bash
 npm install
-npm start            # http://<LAN-IP>:3000
+npm start            # http://<LAN-IP>:2000
 ```
 
 In der Konsole stehen der **Admin-Link** und der **TV-Link**:
 
 ```
-T9-SMS-Battle läuft auf Port 3000
-  Admin: http://192.168.1.20:3000/admin/K3h90kjuN-…
-  TV:    http://192.168.1.20:3000/tv/mLTnMjE0…
+T9-SMS-Battle läuft auf Port 2000
+  Admin: http://192.168.1.20:2000/admin/K3h90kjuN-…
+  TV:    http://192.168.1.20:2000/tv/mLTnMjE0…
 ```
 
 Wichtig: Die Handys müssen die Adresse in den QR-Codes erreichen können. Sie wird automatisch aus der LAN-IP gebildet. Andernfalls setzt man `PUBLIC_URL=https://t9.example.de` oder trägt die Adresse auf der Admin-Seite unter *Einstellungen* ein.
@@ -22,13 +22,15 @@ Wichtig: Die Handys müssen die Adresse in den QR-Codes erreichen können. Sie w
 ### Mit Docker
 
 ```bash
-PUBLIC_URL=http://192.168.1.20:3000 docker compose up -d --build
+PUBLIC_URL=http://192.168.1.20:2000 docker compose up -d
 docker compose logs | grep Admin     # Admin-Link
 ```
 
+Fehlt das Image `t9-sms-battle:latest`, baut Compose es beim ersten `up` automatisch. Nach Code-Änderungen neu bauen: `docker compose up -d --build`.
+
 | Variable | Standard | Bedeutung |
 | --- | --- | --- |
-| `PORT` | `3000` | HTTP-Port |
+| `PORT` | `2000` | HTTP-Port |
 | `PUBLIC_URL` | LAN-IP | Basisadresse in den QR-Codes |
 | `ADMIN_TOKEN` | zufällig, gespeichert | fester Admin-Link `/admin/<ADMIN_TOKEN>` |
 | `DATA_DIR` | `./data` | hier liegt `state.json` (Tokens, Spieler:innen, Texte, Ergebnisse) |

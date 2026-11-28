@@ -1,6 +1,12 @@
 services:
   t9-battle:
-    build: .
+    image: t9-sms-battle:latest
+    # Fehlt das Image lokal, baut `docker compose up` es aus dem Dockerfile
+    # (kein Versuch, es aus einer Registry zu ziehen).
+    # Nach Code-Änderungen neu bauen: docker compose up -d --build
+    build:
+      context: .
+    pull_policy: never
     ports:
       - "2000:2000"
     environment:

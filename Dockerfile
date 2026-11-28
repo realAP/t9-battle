@@ -9,6 +9,6 @@ COPY public ./public
 RUN mkdir -p /data && chown node:node /data
 USER node
 VOLUME /data
-EXPOSE 3000
-HEALTHCHECK CMD wget -qO- http://localhost:3000/healthz || exit 1
+EXPOSE 2000
+HEALTHCHECK CMD wget -qO- http://localhost:2000/healthz || exit 1
 CMD ["node", "server.js"]

@@ -9,7 +9,7 @@ import { Server } from 'socket.io';
 import QRCode from 'qrcode';
 import { Game } from './src/game.js';
 
-const PORT = Number(process.env.PORT ?? 3000);
+const PORT = Number(process.env.PORT ?? 2000);
 const DATA_DIR = process.env.DATA_DIR ?? fileURLToPath(new URL('./data', import.meta.url));
 const STATE_FILE = join(DATA_DIR, 'state.json');
 const PUBLIC_DIR = fileURLToPath(new URL('./public', import.meta.url));
