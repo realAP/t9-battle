@@ -5,11 +5,10 @@ export function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 
-/** Editor-Inhalt: Text, aktuelles Wort (invertiert bei T9, unterstrichen bei Multi-Tap), Cursor. */
+/** Editor-Inhalt: Text, wartendes Zeichen (unterstrichen), Cursor. */
 export function editorHtml(view) {
-  const v = view ?? { text: '', composing: '', kind: null };
-  const cls = v.kind === 'mt' ? 'mt' : v.kind === 'unknown' ? 't9 unknown' : 't9';
-  const comp = v.composing ? `<span class="comp ${cls}">${esc(v.composing)}</span>` : '';
+  const v = view ?? { text: '', composing: '' };
+  const comp = v.composing ? `<span class="comp mt">${esc(v.composing)}</span>` : '';
   return `${esc(v.text)}${comp}<span class="cursor"></span>`;
 }
 

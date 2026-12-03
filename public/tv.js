@@ -46,7 +46,7 @@ function tileDisplay(id) {
   const v = live.get(id);
   const menu = v?.screen === 'options' ? 'Optionen…' : v?.screen === 'sending' ? 'sendet…' : '';
   return (
-    statusBarHtml(v?.mode ?? 'T9 Abc', menu || String(160 - ((v?.text ?? '') + (v?.composing ?? '')).length)) +
+    statusBarHtml(v?.mode ?? 'Abc', menu || String(160 - ((v?.text ?? '') + (v?.composing ?? '')).length)) +
     `<div class="nk-body"><div class="inner">${editorHtml(v)}</div></div>` +
     softkeysHtml('Optionen', 'Löschen')
   );

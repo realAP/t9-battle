@@ -80,8 +80,6 @@ button {
   justify-content: center;
   text-align: center;
 }
-.comp.t9 { background: var(--lcd-dark); color: var(--lcd); }
-.comp.unknown { text-decoration: line-through; }
 .comp.mt { text-decoration: underline; text-decoration-thickness: 2px; }
 .cursor {
   display: inline-block;

@@ -267,7 +267,7 @@ function sanitizeView(v) {
   return {
     text: s(v?.text, 200),
     composing: s(v?.composing, 40),
-    kind: ['t9', 'unknown', 'mt'].includes(v?.kind) ? v.kind : null,
+    kind: v?.kind === 'mt' ? 'mt' : null,
     mode: s(v?.mode, 8),
     screen: s(v?.screen, 16),
   };

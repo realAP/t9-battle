@@ -1,4 +1,4 @@
-import { Dictionary, Editor, learnTarget } from '/shared/t9.js';
+import { Editor } from '/shared/t9.js';
 import { editorHtml, esc, formatTime, softkeysHtml, statusBarHtml } from '/shared/nokia.js';
 
 const token = location.pathname.split('/').pop();
@@ -8,14 +8,11 @@ const screenEl = $('screen');
 const MULTITAP_MS = 900;
 const LONG_MS = 550;
 
-let dict = new Dictionary();
-let dictReady = false;
 let state = null; // vom Server
 let offset = 0; // Serverzeit - lokale Zeit
 let connected = false;
-let editor = new Editor(dict);
+let editor = new Editor();
 let editorRound = null; // Rundennummer, zu der der Editor gehört
-let learnedRound = null;
 let screen = 'editor'; // 'editor' | 'options' | 'sending'
 let optIdx = 0;
 let mtTimer = null;
@@ -34,23 +31,6 @@ function restore(no) {
   try { return localStorage.getItem(storeKey(no)); } catch { return null; }
 }
 
-// ---------- Wörterbuch ----------
-
-fetch('/dict/de.txt')
-  .then((r) => r.text())
-  .then((txt) => {
-    const words = txt.split('\n').filter(Boolean);
-    const fresh = Dictionary.fromList(words);
-    // bereits gelernte/übernommene Wörter behalten
-    for (const [k, w] of dict.display) if (!fresh.has(k)) fresh.add(w);
-    dict = fresh;
-    editor.dict = dict;
-    learnedRound = null;
-    dictReady = true;
-    sync();
-  })
-  .catch(() => { dictReady = true; });
-
 // ---------- Socket ----------
 
 const socket = io({ auth: { role: 'player', token } });
@@ -64,19 +44,15 @@ socket.on('state', (s) => {
   sync();
 });
 
-/** Serverzustand → lokaler Editor (neue Runde, Wörter lernen, Vibration). */
+/** Serverzustand → lokaler Editor (neue Runde, Vibration). */
 function sync() {
   const r = state?.round;
   if (r && (r.phase === 'countdown' || r.phase === 'running') && editorRound !== r.no) {
-    editor = new Editor(dict);
+    editor = new Editor();
     editorRound = r.no;
     screen = 'editor';
     const saved = restore(r.no);
     if (saved) editor.text = saved;
-  }
-  if (r?.target && dictReady && learnedRound !== r.no) {
-    learnTarget(dict, r.target);
-    learnedRound = r.no;
   }
   const phase = r?.phase ?? 'lobby';
   if (phase === 'running' && lastPhase === 'countdown') navigator.vibrate?.(250);
@@ -134,7 +110,7 @@ function render() {
     }
     const v = editor.view();
     screenEl.innerHTML =
-      statusBarHtml(v.spelling ? 'Buchst.' : v.mode, String(v.charsLeft)) +
+      statusBarHtml(v.mode, String(v.charsLeft)) +
       `<div class="nk-body"><div class="inner">${editorHtml(v)}</div></div>` +
       softkeysHtml(v.left, 'Löschen');
     return;
@@ -164,7 +140,7 @@ function render() {
 }
 
 function optionItems() {
-  return ['Senden', editor.t9 ? 'T9 aus' : 'T9 ein', 'Alles löschen'];
+  return ['Senden', 'Alles löschen'];
 }
 
 function renderOptions() {
@@ -196,16 +172,14 @@ function afterInput() {
 }
 
 function chooseOption(i) {
-  const item = optionItems()[i];
-  if (item === 'Senden') return send();
-  if (item === 'Alles löschen') editor.clearAll();
-  else editor.toggleT9();
+  if (optionItems()[i] === 'Senden') return send();
+  editor.clearAll();
   screen = 'editor';
   afterInput();
 }
 
 function send() {
-  editor.commitAll();
+  editor.commitPending();
   const text = editor.fullText();
   if (!text.trim()) {
     screen = 'editor';
@@ -237,12 +211,9 @@ function handle(key, long) {
   }
 
   if (key === 'L') {
-    if (editor.unknown) editor.startSpelling();
-    else {
-      editor.commitPending();
-      screen = 'options';
-      optIdx = 0;
-    }
+    editor.commitPending();
+    screen = 'options';
+    optIdx = 0;
     return afterInput();
   }
   if (key === 'U' || key === 'D') return;
@@ -283,7 +254,7 @@ document.addEventListener('keydown', (e) => {
   const key = map[e.key] ?? (/^[0-9*#]$/.test(e.key) ? e.key : null);
   if (!key) return;
   e.preventDefault();
-  handle(key, e.shiftKey && (key === '#' || key === 'C' || /^[0-9]$/.test(key)));
+  handle(key, e.shiftKey && (key === 'C' || /^[0-9]$/.test(key)));
 });
 
 // Bildschirm anlassen (geht nur über HTTPS)

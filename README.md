@@ -1,6 +1,6 @@
 # T9-SMS-Battle
 
-Weihnachtsfeier-Spiel: Alle tippen dieselbe SMS auf einem Nokia-Handy mit T9 im eigenen Smartphone-Browser, das TV zeigt alle Handys live im Split-Screen. Wer am schnellsten fehlerfrei sendet, gewinnt. Details stehen in der [SPEC](SPEC.md).
+Weihnachtsfeier-Spiel: Alle tippen dieselbe SMS auf einem Nokia-Handy im eigenen Smartphone-Browser, Buchstabe für Buchstabe per Mehrfachdruck (`222` = c). Das TV zeigt alle Handys live im Split-Screen. Wer am schnellsten fehlerfrei sendet, gewinnt. Details stehen in der [SPEC](SPEC.md).
 
 ## Starten
 
@@ -43,22 +43,20 @@ Fehlt das Image `t9-sms-battle:latest`, baut Compose es beim ersten `up` automat
 4. Text wählen und *Runde starten*: Es folgen 3-2-1, dann wird getippt, dann gibt es die Rangliste.
 5. Zwischendurch *TV: Gesamtwertung*.
 
-Zum Testen am Laptop lässt sich die Handy-Seite auch mit der Tastatur bedienen: Ziffern, `*`, `#`, Backspace = Löschen, Enter = linker Softkey, Pfeile = ▲▼, mit Shift ein langer Druck.
+Zum Testen am Laptop lässt sich die Handy-Seite auch mit der Tastatur bedienen: Ziffern, `#`, Backspace = Löschen, Enter = linker Softkey, Pfeile = ▲▼, mit Shift ein langer Druck.
 
 ## Entwicklung
 
 ```bash
-npm test                         # T9-Engine, Wertung, Rundenlogik
+npm test                         # Tastatur-Engine, Wertung, Rundenlogik
 npm run dev                      # Neustart bei Änderungen
-node scripts/build-dict.mjs      # Wörterbuch neu bauen (FrequencyWords, CC BY-SA 4.0)
 ```
 
 ```
 server.js            HTTP + Socket.IO, Tokens, Broadcasts
 src/game.js          Spielzustand (rein, testbar)
-public/shared/       T9-Engine, Wertung, Nokia-Rendering – Browser und Server
+public/shared/       Tastatur-Engine (Mehrfachdruck), Wertung, Nokia-Rendering – Browser und Server
 public/play.*        Handy
 public/tv.*          TV / Split-Screen
 public/admin.*       Spielleitung
-public/dict/de.txt   30.000 häufigste deutsche Wörter
 ```
