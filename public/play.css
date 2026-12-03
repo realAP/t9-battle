@@ -80,7 +80,7 @@ body {
   gap: 8px;
   flex: none;
 }
-.navi { display: flex; flex-direction: column; gap: 4px; }
+.navi { display: flex; gap: 6px; }
 .pad {
   flex: 1;
   min-height: 0;
@@ -109,14 +109,16 @@ body {
 .key.down { transform: translateY(2px); box-shadow: 0 1px 0 #7d8796, 0 2px 4px rgba(0,0,0,.35); background: #b6bfca; }
 .key.soft { height: 34px; background: linear-gradient(#5b6b84, #3c4a60); box-shadow: 0 3px 0 #1c2431; }
 .key.soft .bar { width: 50%; height: 5px; border-radius: 3px; background: #c9d3e0; }
+/* Pfeile als CSS-Dreiecke: ◀ ▶ aus der Schrift zeigen manche Handys als buntes Emoji. */
 .key.arrow {
-  height: 15px;
-  font-size: 10px;
+  flex: 1;
+  height: 34px;
   background: linear-gradient(#5b6b84, #3c4a60);
-  color: #c9d3e0;
-  box-shadow: 0 2px 0 #1c2431;
-  border-radius: 8px;
+  box-shadow: 0 3px 0 #1c2431;
 }
+.key.arrow::before { content: ''; border: 7px solid transparent; }
+.key.arrow.left::before { border-left-width: 0; border-right: 10px solid #c9d3e0; }
+.key.arrow.right::before { border-right-width: 0; border-left: 10px solid #c9d3e0; }
 .locked .pad .key { opacity: .55; }
 
 @media (max-height: 640px) {

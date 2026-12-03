@@ -27,6 +27,7 @@
         <label>oder eigener Text (max. 160 Zeichen)
           <input id="customText" maxlength="160" placeholder="z. B. Wer hat meinen Glühwein getrunken?">
         </label>
+        <p class="warn" id="textHint" hidden></p>
         <label class="inline">Zeitlimit
           <input id="timeLimit" type="number" min="15" max="900" value="180"> Sekunden
         </label>
@@ -62,7 +63,8 @@
 
     <section class="card">
       <h2>Zieltexte</h2>
-      <p class="muted">Ein Text pro Zeile. Gewertet wird exakt gegen diesen Text: Groß-/Kleinschreibung, Umlaute und Satzzeichen zählen.</p>
+      <p class="muted">Ein Text pro Zeile, höchstens 160 Zeichen. Erlaubt ist nur, was das Handy tippen kann: Buchstaben mit ä ö ü ß, Ziffern, Leerzeichen und die Satzzeichen . , ? ! ' - :</p>
+      <p class="muted">Gewertet wird exakt gegen diesen Text: Groß-/Kleinschreibung, Umlaute und Satzzeichen zählen.</p>
       <textarea id="texts" rows="8"></textarea>
       <button class="btn" id="saveTexts">Texte speichern</button>
     </section>

@@ -1,11 +1,20 @@
 // Spielzustand. Reine Logik ohne Netzwerk und Timer; die Zeit kommt als `now` rein.
 import { randomBytes } from 'node:crypto';
 import { compare, rank } from '../public/shared/score.js';
+import { untypeable } from '../public/shared/t9.js';
 
 export const COUNTDOWN_MS = 3000;
 export const MAX_PLAYERS = 12;
 /** TV-Ansichten: laufende Runde, Gesamtwertung, QR-Codes zum Beitreten. */
 export const TV_MODES = ['round', 'scoreboard', 'join'];
+
+/** Wirft, wenn der Text Zeichen enthält, die auf keiner Handytaste liegen. `where` benennt die Stelle. */
+function assertTypeable(text, where) {
+  const bad = untypeable(text);
+  if (!bad.length) return;
+  const shown = bad.map((c) => `„${c.trim() ? c : JSON.stringify(c).slice(1, -1)}“`).join(' ');
+  throw new Error(`${where} enthält Zeichen, die das Handy nicht tippen kann: ${shown}`);
+}
 
 export function token() {
   return randomBytes(16).toString('base64url'); // 128 Bit
@@ -81,8 +90,11 @@ export class Game {
 
   // ---------- Texte ----------
 
+  /** Ein Text pro Eintrag; leere Einträge fallen weg. Nicht tippbare Zeichen lehnen die ganze Liste ab. */
   setTexts(texts) {
-    this.texts = texts.map((t) => String(t).trim()).filter(Boolean).map((t) => t.slice(0, 160));
+    const lines = texts.map((t) => String(t).trim());
+    lines.forEach((t, i) => assertTypeable(t, `Zeile ${i + 1}`));
+    this.texts = lines.filter(Boolean).map((t) => t.slice(0, 160));
   }
 
   // ---------- TV ----------
@@ -104,6 +116,7 @@ export class Game {
     const text = String(target ?? '').trim();
     if (!text) throw new Error('Kein Zieltext');
     if (text.length > 160) throw new Error('Zieltext länger als 160 Zeichen');
+    assertTypeable(text, 'Der Zieltext');
     if (!this.players.length) throw new Error('Keine Spieler:innen angelegt');
     const limit = Math.max(15, Math.min(Number(timeLimitSec) || 180, 900));
     const entries = {};
@@ -172,7 +185,7 @@ export class Game {
     for (const e of Object.values(r.entries)) {
       if (e.status !== 'typing') continue;
       e.status = 'dnf';
-      e.sentText = e.live ? e.live.text + e.live.composing : '';
+      e.sentText = e.live ? e.live.text + e.live.composing + e.live.after : '';
       const { errors, segments } = compare(r.target, e.sentText);
       e.errors = errors;
       e.segments = segments;
@@ -226,6 +239,8 @@ export class Game {
   publicState(now) {
     const r = this.round;
     const showTarget = r && r.phase !== 'countdown';
+    // Die Rangliste merkt sich die Namen vom Rundenende; wer danach umbenannt wird, heißt auch dort neu.
+    const names = new Map(this.players.map((p) => [p.id, p.name]));
     return {
       now,
       phase: this.phase,
@@ -243,7 +258,7 @@ export class Game {
         startAt: r.startAt,
         endsAt: r.endsAt,
         endedAt: r.endedAt ?? null,
-        results: r.results,
+        results: r.results?.map((x) => ({ ...x, name: names.get(x.playerId) ?? x.name })) ?? null,
       },
       roundsPlayed: this.history.length,
       scoreboard: this.scoreboard(),
@@ -281,6 +296,7 @@ function sanitizeView(v) {
   return {
     text: s(v?.text, 200),
     composing: s(v?.composing, 40),
+    after: s(v?.after, 200),
     kind: v?.kind === 'mt' ? 'mt' : null,
     mode: s(v?.mode, 8),
     screen: s(v?.screen, 16),

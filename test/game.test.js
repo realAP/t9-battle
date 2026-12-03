@@ -61,6 +61,46 @@ test('Runde: Zeitlimit → nicht gesendet mit bisherigem Text', () => {
   assert.equal(g.round.results[0].winner, false);
 });
 
+test('Cursor mitten im Text: der Text hinter dem Cursor zählt beim Zeitlimit mit', () => {
+  const g = new Game();
+  g.addPlayers(1);
+  const [a] = g.players;
+  g.startRound('Hallo', 15, 0);
+  g.tick(COUNTDOWN_MS);
+  g.live(a.id, { text: 'Hal', composing: 'l', after: 'o' });
+  assert.equal(g.publicState(COUNTDOWN_MS).players[0].entry.live.after, 'o');
+  g.tick(COUNTDOWN_MS + 15000);
+  assert.equal(g.round.results[0].sentText, 'Hallo');
+  assert.equal(g.round.results[0].errors, 0);
+});
+
+test('Zieltext: nur Zeichen, die das Handy tippen kann', () => {
+  const g = new Game();
+  g.addPlayers(1);
+  assert.throws(() => g.startRound('Café für 2€', 60, 0), /nicht tippen.*„é“ „€“/);
+  assert.equal(g.phase, 'lobby');
+  const before = [...g.texts];
+  assert.throws(() => g.setTexts(['Hallo du', '', 'Preis: 5€']), /Zeile 3.*„€“/);
+  assert.deepEqual(g.texts, before, 'bei einem Fehler bleibt die Liste, wie sie war');
+  g.setTexts(['Hallo du', '', "Wo ist's?"]);
+  assert.deepEqual(g.texts, ['Hallo du', "Wo ist's?"]);
+});
+
+test('Umbenennen geht jederzeit und gilt auch für die Rangliste der letzten Runde', () => {
+  const g = new Game();
+  g.addPlayers(1);
+  const [a] = g.players;
+  g.startRound('Hi', 60, 0);
+  g.tick(COUNTDOWN_MS);
+  g.renamePlayer(a.id, 'Axel');
+  assert.equal(g.publicState(COUNTDOWN_MS).players[0].name, 'Axel');
+  g.send(a.id, 'Hi', COUNTDOWN_MS + 1000);
+  g.renamePlayer(a.id, 'Berta');
+  const s = g.publicState(COUNTDOWN_MS + 2000);
+  assert.equal(s.round.results[0].name, 'Berta');
+  assert.equal(s.scoreboard[0].name, 'Berta');
+});
+
 test('Zieltext erst nach Countdown sichtbar', () => {
   const g = new Game();
   g.addPlayers(1);

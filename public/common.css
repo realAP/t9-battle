@@ -62,16 +62,17 @@ button {
 }
 .nk-bar { border-bottom: 2px solid var(--lcd-dim); }
 .nk-soft { border-top: 2px solid var(--lcd-dim); }
+/* Der Text beginnt oben. Läuft er über, rollt showCursor() zur Zeile mit dem Cursor.
+   break-spaces: Ein Leerzeichen am Zeilenende belegt Platz, statt über den Rand zu hängen –
+   sonst stünde der Cursor dahinter außerhalb des Displays. Rechts bleibt Platz für den Cursor. */
 .nk-body {
   flex: 1;
+  min-height: 0;
   overflow: hidden;
-  white-space: pre-wrap;
+  white-space: break-spaces;
   overflow-wrap: anywhere;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
+  padding-right: max(2px, .08em);
 }
-.nk-body .inner { overflow: hidden; }
 .nk-center {
   flex: 1;
   display: flex;
@@ -81,13 +82,9 @@ button {
   text-align: center;
 }
 .comp.mt { text-decoration: underline; text-decoration-thickness: 2px; }
+/* Bewusst kein inline-block: Das erlaubte einen Zeilenumbruch mitten im Wort, sobald der Cursor dort steht. */
 .cursor {
-  display: inline-block;
-  width: .08em;
-  min-width: 2px;
-  height: 1em;
-  background: var(--lcd-dark);
-  vertical-align: text-bottom;
+  border-left: max(2px, .08em) solid var(--lcd-dark);
   animation: blink 1s steps(1) infinite;
 }
 @keyframes blink { 50% { opacity: 0; } }

@@ -40,11 +40,13 @@ Fehlt das Image `t9-sms-battle:latest`, baut Compose es beim ersten `up` automat
 1. Admin-Link am Laptop öffnen und unter *Spieler:innen* z. B. 5 anlegen und benennen.
 2. *TV-Ansicht öffnen*, das Fenster auf den großen Bildschirm schieben und F11 drücken.
 3. Alle scannen ihren QR-Code vom TV. Ist jemand verbunden, wird die Kachel zu ✓.
-4. Text wählen und *Runde starten*: Es folgen 3-2-1, dann wird getippt, dann gibt es die Rangliste.
+4. Text wählen und *Runde starten*: Es folgen 3-2-1, dann wird getippt, dann gibt es die Rangliste. Ein Zieltext darf nur Zeichen enthalten, die das Handy tippen kann (Buchstaben mit ä ö ü ß, Ziffern, Leerzeichen und `. , ? ! ' - :`); alles andere lehnt die Spielleitung mit einer Meldung ab.
 5. Zwischendurch *TV: Gesamtwertung*.
 6. Kommt jemand später dazu oder wechselt das Handy: *TV: Beitreten* zeigt jederzeit die QR-Codes der nicht verbundenen Handys, auch mitten in einer Runde. Die nächste Runde schaltet das TV von selbst zurück.
 
-Zum Testen am Laptop lässt sich die Handy-Seite auch mit der Tastatur bedienen: Ziffern, `#`, Backspace = Löschen, Enter = linker Softkey, Pfeile = ▲▼, mit Shift ein langer Druck.
+Namen lassen sich jederzeit ändern, auch während einer Runde; TV, Rangliste und Gesamtwertung zeigen sofort den neuen Namen.
+
+Zum Testen am Laptop lässt sich die Handy-Seite auch mit der Tastatur bedienen: Ziffern, `#`, Backspace = Löschen, Enter = linker Softkey, Pfeile = Cursor ◀ ▶, mit Shift ein langer Druck.
 
 ## Entwicklung
 

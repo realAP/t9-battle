@@ -1,4 +1,5 @@
 import { esc, formatTime } from '/shared/nokia.js';
+import { untypeable } from '/shared/t9.js?v=2';
 
 const token = location.pathname.split('/').pop();
 const $ = (id) => document.getElementById(id);
@@ -21,18 +22,25 @@ socket.on('live', () => {}); // Texte bleiben auf TV und Handy
 function cmd(type, data = {}) {
   return new Promise((resolve) => {
     socket.emit('cmd', { type, ...data }, (res) => {
-      if (!res?.ok) flash(res?.error ?? 'Fehler');
+      if (!res?.ok) flash(res?.error ?? 'Fehler', 9000);
       resolve(res);
     });
   });
 }
 
-function flash(text) {
+function flash(text, ms = 4000) {
   const m = $('msg');
   m.textContent = text;
   m.hidden = false;
   clearTimeout(flash.t);
-  flash.t = setTimeout(() => (m.hidden = true), 4000);
+  flash.t = setTimeout(() => (m.hidden = true), ms);
+}
+
+/** Warnt schon beim Tippen, wenn der eigene Text Zeichen enthält, die es auf dem Handy nicht gibt. */
+function checkCustomText() {
+  const bad = untypeable($('customText').value);
+  $('textHint').hidden = !bad.length;
+  $('textHint').textContent = `Das Handy kann diese Zeichen nicht tippen: ${bad.map((c) => `„${c}“`).join(' ')}`;
 }
 
 // ---------- Rendering ----------
@@ -148,13 +156,15 @@ $('startBtn').onclick = () => {
   const target = $('customText').value.trim() || $('textSelect').value;
   cmd('startRound', { target, timeLimitSec: Number($('timeLimit').value) }).then((res) => {
     if (res?.ok) $('customText').value = '';
+    checkCustomText();
   });
 };
+$('customText').addEventListener('input', checkCustomText);
 $('endBtn').onclick = () => cmd('endRound');
 $('addBtn').onclick = () => cmd('addPlayers', { count: Number($('addCount').value) });
 $('saveTexts').onclick = () => {
   textsKey = '';
-  cmd('setTexts', { texts: $('texts').value.split('\n') }).then(() => flash('Texte gespeichert'));
+  cmd('setTexts', { texts: $('texts').value.split('\n') }).then((res) => res?.ok && flash('Texte gespeichert'));
 };
 $('saveBase').onclick = () => cmd('setBaseUrl', { url: $('baseUrl').value });
 $('tvRound').onclick = () => cmd('tvMode', { mode: 'round' });

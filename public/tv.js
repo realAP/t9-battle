@@ -1,4 +1,4 @@
-import { diffHtml, editorHtml, esc, formatTime, softkeysHtml, statusBarHtml } from '/shared/nokia.js';
+import { diffHtml, editorHtml, esc, fitFontSize, formatTime, showCursor, statusBarHtml } from '/shared/nokia.js';
 
 const token = location.pathname.split('/').pop();
 const $ = (id) => document.getElementById(id);
@@ -7,6 +7,10 @@ let state = null;
 let offset = 0;
 const live = new Map(); // playerId → view
 let lastSent = new Set();
+let targetKey = ''; // wofür die Schrift des Zieltexts zuletzt gemessen wurde
+let tileFont = null; // px, Schrift in den Kacheln
+let tileKey = '';
+let fontEpoch = 0; // zählt hoch, wenn die Pixelschrift nachgeladen ist
 
 const now = () => Date.now() + offset;
 
@@ -24,14 +28,66 @@ socket.on('state', (s) => {
 socket.on('live', ({ id, view }) => {
   live.set(id, view);
   const el = document.querySelector(`[data-pid="${id}"] .nk`);
-  if (el) el.innerHTML = tileDisplay(id);
+  if (!el) return;
+  el.innerHTML = tileDisplay(id);
+  showCursor(el);
+});
+addEventListener('resize', render);
+document.fonts?.addEventListener('loadingdone', () => {
+  fontEpoch++;
+  render();
 });
 
 function layout(n) {
   const cols = n <= 1 ? 1 : n === 2 ? 2 : n === 3 ? 3 : n === 4 ? 2 : n <= 6 ? 3 : 4;
   const rows = Math.max(1, Math.ceil(n / cols));
-  const fs = Math.min(cols <= 2 ? 7 : cols === 3 ? 5.5 : 4.2, rows >= 3 ? 3.2 : rows === 2 ? 4.4 : 9);
-  return { cols, rows, fs };
+  return { cols, rows, head: rows >= 3 ? 3.2 : 4 }; // head: Schrift von Name und Zeit in vh
+}
+
+/**
+ * Zieltext so groß wie möglich: kurze Texte füllen die Zeile, lange schrumpfen, bis sie
+ * in 14 % der Bildhöhe passen (max-height in tv.css). Während getippt wird, darf die Schrift größer werden.
+ */
+function fitTarget(text, playing) {
+  const el = $('targetText');
+  const vh = innerHeight / 100;
+  const key = [text, el.clientWidth, innerHeight, playing, fontEpoch].join('|');
+  if (key === targetKey) return;
+  targetKey = key;
+  const max = (playing ? 7.5 : 4.4) * vh;
+  // Passt der Text bei ordentlicher Größe in eine Zeile, bleibt er einzeilig: Das lässt den Handys mehr Platz.
+  const oneLine = Math.floor(Math.min(max, (el.clientWidth / textWidthAt100(el, text)) * 98)); // 2 % Luft
+  if (oneLine >= 5 * vh || oneLine >= max) el.style.fontSize = `${oneLine}px`;
+  else fitFontSize(el, esc(text), 2.4 * vh, max); // mehrzeilig, begrenzt durch max-height in tv.css
+}
+
+/** Breite des Texts in einer Zeile bei 100 px Schriftgröße, in der Schrift von `host`. */
+function textWidthAt100(host, text) {
+  const probe = document.createElement('span');
+  probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font-size:100px';
+  probe.textContent = text;
+  host.append(probe);
+  const { width } = probe.getBoundingClientRect();
+  probe.remove();
+  return width || 1;
+}
+
+/**
+ * Schrift in den Kacheln: so groß, dass der ganze Zieltext plus eine Zeile Reserve hineinpasst.
+ * Alle Kacheln sind gleich groß, gemessen wird an der ersten – und nur, wenn sich Text oder Platz ändern.
+ */
+function fitTiles(target) {
+  const grid = document.querySelector('.grid');
+  const body = grid?.querySelector('.tile .nk-body');
+  if (!body || !target) return;
+  const vh = innerHeight / 100;
+  const key = [target, body.clientWidth, body.clientHeight, fontEpoch].join('|');
+  if (key !== tileKey) {
+    tileKey = key;
+    tileFont = fitFontSize(body, `${esc(target)}<span class="cursor"></span>\n `, 1.6 * vh, 14 * vh);
+    body.style.fontSize = ''; // die Größe kommt für alle Kacheln über --fs
+  }
+  grid.style.setProperty('--fs', `${tileFont}px`);
 }
 
 function playerEntry(id) {
@@ -41,15 +97,13 @@ function playerEntry(id) {
 function tileDisplay(id) {
   const e = playerEntry(id);
   if (e?.status === 'sent') {
-    return statusBarHtml('Gesendet ✓', '') + `<div class="nk-body"><div class="inner">${esc(e.sentText)}</div></div>` + softkeysHtml('', '');
+    return statusBarHtml('Gesendet ✓', '') + `<div class="nk-body">${esc(e.sentText)}</div>`;
   }
   const v = live.get(id);
   const menu = v?.screen === 'options' ? 'Optionen…' : v?.screen === 'sending' ? 'sendet…' : '';
-  return (
-    statusBarHtml(v?.mode ?? 'Abc', menu || String(160 - ((v?.text ?? '') + (v?.composing ?? '')).length)) +
-    `<div class="nk-body"><div class="inner">${editorHtml(v)}</div></div>` +
-    softkeysHtml('Optionen', 'Löschen')
-  );
+  const typed = (v?.text ?? '') + (v?.composing ?? '') + (v?.after ?? '');
+  // Ohne Softkey-Zeile: Auf dem TV zählt der Platz für den Text.
+  return statusBarHtml(v?.mode ?? 'Abc', menu || String(160 - typed.length)) + `<div class="nk-body">${editorHtml(v)}</div>`;
 }
 
 function tileTime(p) {
@@ -63,7 +117,7 @@ function tileTime(p) {
 
 function renderGrid() {
   const n = state.players.length;
-  const { cols, rows, fs } = layout(n);
+  const { cols, rows, head } = layout(n);
   const r = state.round;
   // Im Modus „Beitreten“ zeigt das TV auch während einer Runde die QR-Codes statt der Handys.
   const inRound = state.tvMode !== 'join' && r && (r.phase === 'countdown' || r.phase === 'running');
@@ -83,7 +137,7 @@ function renderGrid() {
   lastSent = new Set(state.players.filter((p) => p.entry?.status === 'sent').map((p) => p.id));
   const hint = !inRound && n ? `<p class="hint">Scanne den QR-Code mit deinem Namen – das Handy ist dein Nokia.</p>` : '';
   const empty = n ? '' : `<p class="hint">Noch keine Spieler:innen angelegt.</p>`;
-  return `${hint}${empty}<div class="grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${rows},minmax(0,1fr));--fs:${fs}vh">${tiles.join('')}</div>`;
+  return `${hint}${empty}<div class="grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${rows},minmax(0,1fr));--head:${head}vh${tileFont ? `;--fs:${tileFont}px` : ''}">${tiles.join('')}</div>`;
 }
 
 function renderResults() {
@@ -118,8 +172,15 @@ function renderBoard() {
 function render() {
   if (!state) return;
   const r = state.round;
+  // „playing“: Es wird getippt und das TV zeigt die Runde. Dann weicht der Kopf dem Zieltext.
+  const playing = state.tvMode === 'round' && r?.phase === 'running';
+  document.body.classList.toggle('playing', playing);
   $('round').textContent = r ? `Runde ${r.no}` : 'Lobby';
-  $('target').innerHTML = r?.target ? `<small>Diese SMS tippen</small>${esc(r.target)}` : '';
+  $('target').hidden = !r?.target;
+  if (r?.target) {
+    $('targetLabel').textContent = playing ? `Runde ${r.no} · diese SMS tippen` : 'Diese SMS tippen';
+    $('targetText').textContent = r.target;
+  }
 
   let html;
   if (state.tvMode === 'scoreboard') html = renderBoard();
@@ -127,13 +188,16 @@ function render() {
   else if (r?.phase === 'finished') html = renderResults();
   else html = renderGrid();
   $('main').innerHTML = html;
-  tick();
+  tick(); // setzt die Uhr, bevor gemessen wird: sie teilt sich die Zeile mit dem Zieltext
+  if (r?.target) fitTarget(r.target, playing);
+  fitTiles(r?.target);
+  for (const el of document.querySelectorAll('.tile .nk')) showCursor(el);
 }
 
 function tick() {
   if (!state) return;
   const r = state.round;
-  $('clock').textContent = r?.phase === 'running' ? formatTime(now() - r.startAt) : r?.phase === 'finished' ? '' : '';
+  $('clock').textContent = r?.phase === 'running' ? formatTime(now() - r.startAt) : '';
   const ov = $('overlay');
   if (r?.phase === 'countdown' && state.tvMode === 'round') {
     const n = Math.max(1, Math.ceil((r.startAt - now()) / 1000));

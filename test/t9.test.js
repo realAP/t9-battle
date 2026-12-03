@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Editor, KEY_CHARS } from '../public/shared/t9.js';
+import { Editor, KEY_CHARS, untypeable } from '../public/shared/t9.js';
 
 function typeDigits(ed, digits) {
   for (const d of digits) ed.press(d);
@@ -143,11 +143,103 @@ test('Anzeige: wartender Buchstabe ist markiert, linker Softkey bleibt „Option
 
 test('Nach 160 Zeichen ist Schluss', () => {
   const ed = new Editor();
-  ed.text = 'x'.repeat(160);
+  ed.setText('x'.repeat(160));
   ed.press('2');
   ed.timeout();
   ed.longPress('5');
   assert.equal(ed.fullText().length, 160);
+});
+
+test('Pfeiltasten: < springt nach links, > nach rechts, getippt wird an der Cursorposition', () => {
+  const ed = new Editor();
+  typeText(ed, 'Ac');
+  ed.press('<');
+  typeText(ed, 'b');
+  assert.equal(ed.fullText(), 'Abc');
+  assert.deepEqual([ed.view().text, ed.view().after], ['Ab', 'c']);
+  ed.press('>');
+  ed.press('>'); // am Ende bleibt der Cursor stehen
+  typeText(ed, 'd');
+  assert.equal(ed.fullText(), 'Abcd');
+  assert.equal(ed.view().charsLeft, 156);
+});
+
+test('Löschen entfernt das Zeichen vor dem Cursor', () => {
+  const ed = new Editor();
+  typeText(ed, 'Abc');
+  ed.press('<');
+  ed.press('C');
+  assert.equal(ed.fullText(), 'Ac');
+  assert.equal(ed.view().after, 'c');
+  ed.press('<');
+  ed.press('<'); // schon am Anfang
+  ed.press('C'); // vor dem Cursor steht nichts
+  assert.equal(ed.fullText(), 'Ac');
+});
+
+test('Pfeiltaste übernimmt den wartenden Buchstaben sofort, ohne zu springen', () => {
+  const ed = new Editor();
+  ed.press('2'); // A wartet
+  ed.press('>');
+  assert.equal(ed.composing(), '');
+  ed.press('2'); // gleich der nächste Buchstabe derselben Taste, ohne Pause
+  ed.press('<');
+  assert.equal(ed.fullText(), 'Aa');
+  assert.equal(ed.view().after, '');
+});
+
+test('Langer Druck auf eine Pfeiltaste springt an den Anfang oder ans Ende', () => {
+  const ed = new Editor();
+  typeText(ed, 'Abc');
+  ed.longPress('<');
+  assert.deepEqual([ed.view().text, ed.view().after], ['', 'Abc']);
+  ed.longPress('>');
+  assert.deepEqual([ed.view().text, ed.view().after], ['Abc', '']);
+});
+
+test('Großschreibung am Satzanfang richtet sich nach dem Text vor dem Cursor', () => {
+  const ed = new Editor();
+  typeDigits(ed, '44'); // H
+  ed.timeout();
+  typeDigits(ed, '444'); // i
+  ed.timeout();
+  assert.equal(ed.fullText(), 'Hi');
+  ed.longPress('<');
+  ed.press('2');
+  assert.equal(ed.composing(), 'A');
+  ed.timeout();
+  assert.equal(ed.fullText(), 'AHi');
+});
+
+test('160 Zeichen gelten auch, wenn der Cursor mitten im Text steht', () => {
+  const ed = new Editor();
+  ed.setText('x'.repeat(160));
+  ed.press('<');
+  ed.press('2');
+  assert.equal(ed.composing(), '');
+  ed.longPress('5');
+  assert.equal(ed.fullText(), 'x'.repeat(160));
+});
+
+test('Wiederhergestellter Text: der Cursor steht am Ende', () => {
+  const ed = new Editor();
+  ed.setText('Hallo');
+  typeText(ed, '!');
+  assert.equal(ed.fullText(), 'Hallo!');
+});
+
+test('ß bleibt auch in Großschrift ein ß', () => {
+  const ed = new Editor();
+  ed.press('#');
+  ed.press('#'); // ABC
+  typeDigits(ed, '77777');
+  assert.equal(ed.composing(), 'ß');
+});
+
+test('untypeable: findet Zeichen, die auf keiner Taste liegen', () => {
+  assert.deepEqual(untypeable("Größe 5: Wo ist's? Ja - da, HIER!"), []);
+  assert.deepEqual(untypeable('Café; (2€) – „ok“'), ['é', ';', '(', '€', ')', '–', '„', '“']);
+  assert.deepEqual(untypeable('a\tb\nc'), ['\t', '\n']);
 });
 
 test('Alle Standardtexte lassen sich fehlerfrei tippen', async () => {

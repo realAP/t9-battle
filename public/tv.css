@@ -20,21 +20,30 @@ body {
 }
 .brand { font-family: var(--pixel); font-size: 4.4vh; color: var(--gold); letter-spacing: .04em; }
 .round { font-size: 2.6vh; color: var(--muted); }
-.clock { margin-left: auto; font-family: var(--pixel); font-size: 5vh; font-variant-numeric: tabular-nums; }
 
+/* Zieltext mit Uhr. Die Schriftgröße des Texts setzt tv.js passend zur Länge (fitTarget). */
 .target {
   flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2vw;
   background: #fffaf0;
   color: #1d1d1d;
   border-radius: 1.2vh;
   border-left: 1vh solid var(--red);
-  padding: 1.4vh 2vw;
-  font-size: 4.4vh;
-  font-weight: 650;
-  line-height: 1.2;
+  padding: 1.2vh 2vw;
 }
-.target:empty { display: none; }
+.target[hidden] { display: none; }
+.target-main { flex: 1; min-width: 0; }
 .target small { display: block; font-size: 1.8vh; font-weight: 500; color: #6b6b6b; text-transform: uppercase; letter-spacing: .08em; }
+.target-text { position: relative; max-height: 14vh; overflow: hidden; font-size: 4.4vh; font-weight: 650; line-height: 1.15; overflow-wrap: anywhere; }
+/* 7 Zeichen breit, damit sich der Zieltext nicht verschiebt, wenn die Uhr auf 10:00.0 springt. */
+.clock { flex: none; min-width: 7ch; text-align: right; font-family: var(--pixel); font-size: 5vh; line-height: 1; }
+.clock:empty { display: none; }
+
+/* Während getippt wird, gehört der Bildschirm den Handys: kein Kopf, großer Zieltext, große Uhr. */
+body.playing .top { display: none; }
+body.playing .clock { font-size: 10vh; }
 
 main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
@@ -58,11 +67,12 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   transition: border-color .3s, transform .3s;
 }
 .tile-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1vw; }
-.tile-name { font-size: 3vh; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tile-time { font-family: var(--pixel); font-size: 3.4vh; font-variant-numeric: tabular-nums; color: var(--muted); }
-.tile .nk { flex: 1; min-height: 0; padding: .8vh 1vw; font-size: var(--fs, 3.6vh); }
-.tile .nk-bar, .tile .nk-soft { font-size: max(2vh, .5em); }
-.tile .nk-body { justify-content: flex-start; padding-top: .6vh; }
+.tile-name { font-size: var(--head, 4vh); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile-time { font-family: var(--pixel); font-size: calc(var(--head, 4vh) * 1.15); line-height: 1; font-variant-numeric: tabular-nums; color: var(--muted); }
+/* --fs setzt tv.js so, dass der ganze Zieltext in die Kachel passt (fitTiles). Die Statuszeile
+   hat eine feste Größe, damit die Textfläche nicht von der Textschrift abhängt. */
+.tile .nk { flex: 1; min-height: 0; padding: .8vh 1vw; font-size: var(--fs, 4.4vh); }
+.tile .nk-bar { font-size: 2.4vh; }
 .tile.sent { border-color: var(--green); }
 .tile.sent .tile-time { color: var(--green); }
 .tile.flash { animation: flash .8s ease-out; }
