@@ -1,4 +1,4 @@
-import { Editor } from '/shared/t9.js';
+import { Editor } from '/shared/t9.js?v=2';
 import { editorHtml, esc, formatTime, softkeysHtml, statusBarHtml } from '/shared/nokia.js';
 
 const token = location.pathname.split('/').pop();

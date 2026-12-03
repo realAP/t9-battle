@@ -2,7 +2,7 @@
 
 Stand: 28.11.2026 · ersetzt den Entwurf `../SPEC.md` vom 19.11.2026 für die erste spielbare Version.
 
-Geändert am 03.12.2026: Das T9-Wörterbuch ist entfernt. Getippt wird nur noch per Mehrfachdruck.
+Geändert am 03.12.2026: Das T9-Wörterbuch ist entfernt. Getippt wird nur noch per Mehrfachdruck. Neu ist die TV-Ansicht „Beitreten“.
 
 ## Idee
 
@@ -13,7 +13,7 @@ Mehrere Kolleg:innen tippen gleichzeitig dieselbe SMS auf einem nachgebauten Nok
 | Ansicht | URL | Gerät | Zeigt | Kann |
 | --- | --- | --- | --- | --- |
 | Spielleitung | `/admin/<admin-token>` | Laptop | Spieler:innen mit QR-Codes, Rundensteuerung, Status (tippt / gesendet), Ergebnisse | Spieler:innen anlegen, umbenennen, entfernen, Link erneuern; Zieltexte pflegen; Runde starten/beenden; TV umschalten |
-| TV | `/tv/<tv-token>` | Großer Bildschirm / Beamer (Vollbild) | Lobby mit QR-Codes, Zieltext, Split-Screen aller Handys live, Rangliste, Gesamtwertung | nur zuschauen |
+| TV | `/tv/<tv-token>` | Großer Bildschirm / Beamer (Vollbild) | Lobby mit QR-Codes, Zieltext, Split-Screen aller Handys live, Rangliste, Gesamtwertung; auf Knopfdruck der Spielleitung jederzeit „Beitreten“ mit den QR-Codes | nur zuschauen |
 | Handy | `/p/<spieler-token>` | Smartphone je Spieler:in | Zieltext oben, darunter das Nokia | per Mehrfachdruck tippen, über *Optionen → Senden* abschicken |
 
 **Wer sieht den Zieltext?** Das TV und die Handys, und zwar erst ab „Los!“. Die Admin-Seite zeigt beim Spielen nur den Status („tippt…“, „✓ gesendet 0:12,3“), nicht die getippten Texte. Der Laptop der Spielleitung hängt also nicht am TV: Auf dem TV läuft die eigene TV-Seite, z. B. in einem zweiten Browserfenster auf dem zweiten Bildschirm.
@@ -69,7 +69,7 @@ stateDiagram-v2
 - **Frontend:** Vanilla-JS-Module ohne Build-Schritt. Tastatur-Engine und Wertung (`public/shared/`) nutzen Browser und Server gemeinsam.
 - **Der Server ist die einzige Instanz für Uhr und Wertung.** Die Tastatur-Logik läuft im Browser, damit sich die Tasten ohne Verzögerung anfühlen.
 - **Speicher:** In-Memory, gespiegelt nach `DATA_DIR/state.json` (Tokens, Spieler:innen, Texte, Ergebnisse). Eine laufende Runde übersteht einen Neustart nicht.
-- **Zugriff:** Wer den Link hat, ist drin. Admin-, TV- und Spieler-Tokens sind getrennt. Die TV-Seite und die Handys bekommen nie Admin- oder fremde Spieler-Tokens. Ausnahme: Das TV zeigt in der Lobby die QR-Codes noch nicht verbundener Handys.
+- **Zugriff:** Wer den Link hat, ist drin. Admin-, TV- und Spieler-Tokens sind getrennt. Die TV-Seite und die Handys bekommen nie Admin- oder fremde Spieler-Tokens. Ausnahme: Das TV zeigt in der Lobby und in der Ansicht „Beitreten“ die QR-Codes noch nicht verbundener Handys. „Beitreten“ schaltet die Spielleitung ein, auch während einer Runde; der nächste Rundenstart schaltet zurück.
 - **QR-Adresse:** Die Adresse in den QR-Codes kommt aus dem Feld auf der Admin-Seite, sonst aus `PUBLIC_URL`, sonst aus der automatisch erkannten LAN-IP.
 - **Hosting:** Dockerfile und `docker-compose.yml`. HTTPS ist optional; nur das Wach-Halten des Bildschirms (Wake Lock) braucht es.
 

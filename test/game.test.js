@@ -71,6 +71,41 @@ test('Zieltext erst nach Countdown sichtbar', () => {
   assert.equal(g.publicState(COUNTDOWN_MS).round.target, 'Geheim');
 });
 
+test('TV-Modus: Runde, Gesamtwertung, Beitreten; Unbekanntes fällt auf die Runde zurück', () => {
+  const g = new Game();
+  assert.equal(g.tvMode, 'round');
+  g.setTvMode('join');
+  assert.equal(g.publicState(0).tvMode, 'join');
+  g.setTvMode('scoreboard');
+  assert.equal(g.tvMode, 'scoreboard');
+  g.setTvMode('quatsch');
+  assert.equal(g.tvMode, 'round');
+});
+
+test('QR-Codes fürs TV: in Lobby und Ergebnis immer, während der Runde nur im Beitreten-Modus', () => {
+  const g = new Game();
+  g.addPlayers(1);
+  assert.equal(g.tvShowsLinks, true, 'Lobby');
+  g.startRound('Hallo', 60, 0);
+  assert.equal(g.tvShowsLinks, false, 'Countdown');
+  g.tick(COUNTDOWN_MS);
+  assert.equal(g.tvShowsLinks, false, 'Runde läuft');
+  g.setTvMode('join');
+  assert.equal(g.tvShowsLinks, true, 'Runde läuft, TV auf Beitreten');
+  g.setTvMode('scoreboard');
+  assert.equal(g.tvShowsLinks, false, 'Runde läuft, TV auf Gesamtwertung');
+  g.finishRound(COUNTDOWN_MS + 1000);
+  assert.equal(g.tvShowsLinks, true, 'Ergebnis');
+});
+
+test('Rundenstart schaltet das TV von Beitreten zurück auf die Runde', () => {
+  const g = new Game();
+  g.addPlayers(1);
+  g.setTvMode('join');
+  g.startRound('Hallo', 60, 0);
+  assert.equal(g.tvMode, 'round');
+});
+
 test('Tokens landen nicht im öffentlichen Zustand', () => {
   const g = new Game();
   g.addPlayers(3);

@@ -47,6 +47,7 @@ function render() {
   if (document.activeElement !== $('baseUrl')) $('baseUrl').value = state.baseUrlOverride;
   $('tvRound').classList.toggle('primary', state.tvMode === 'round');
   $('tvBoard').classList.toggle('primary', state.tvMode === 'scoreboard');
+  $('tvJoin').classList.toggle('primary', state.tvMode === 'join');
 }
 
 function renderRound() {
@@ -158,6 +159,7 @@ $('saveTexts').onclick = () => {
 $('saveBase').onclick = () => cmd('setBaseUrl', { url: $('baseUrl').value });
 $('tvRound').onclick = () => cmd('tvMode', { mode: 'round' });
 $('tvBoard').onclick = () => cmd('tvMode', { mode: 'scoreboard' });
+$('tvJoin').onclick = () => cmd('tvMode', { mode: 'join' });
 $('tvCopy').onclick = () => copy(state.tvUrl);
 $('resetBtn').onclick = () => confirm('Wirklich alle Rundenergebnisse löschen?') && cmd('resetHistory');
 $('reloadBtn').onclick = () => cmd('reloadClients');

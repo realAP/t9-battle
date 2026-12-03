@@ -42,6 +42,7 @@ Fehlt das Image `t9-sms-battle:latest`, baut Compose es beim ersten `up` automat
 3. Alle scannen ihren QR-Code vom TV. Ist jemand verbunden, wird die Kachel zu ✓.
 4. Text wählen und *Runde starten*: Es folgen 3-2-1, dann wird getippt, dann gibt es die Rangliste.
 5. Zwischendurch *TV: Gesamtwertung*.
+6. Kommt jemand später dazu oder wechselt das Handy: *TV: Beitreten* zeigt jederzeit die QR-Codes der nicht verbundenen Handys, auch mitten in einer Runde. Die nächste Runde schaltet das TV von selbst zurück.
 
 Zum Testen am Laptop lässt sich die Handy-Seite auch mit der Tastatur bedienen: Ziffern, `#`, Backspace = Löschen, Enter = linker Softkey, Pfeile = ▲▼, mit Shift ein langer Druck.
 

@@ -65,10 +65,11 @@ function renderGrid() {
   const n = state.players.length;
   const { cols, rows, fs } = layout(n);
   const r = state.round;
-  const inRound = r && (r.phase === 'countdown' || r.phase === 'running');
+  // Im Modus „Beitreten“ zeigt das TV auch während einer Runde die QR-Codes statt der Handys.
+  const inRound = state.tvMode !== 'join' && r && (r.phase === 'countdown' || r.phase === 'running');
   const linkById = new Map((state.links ?? []).map((l) => [l.id, l]));
   const tiles = state.players.map((p) => {
-    const sent = p.entry?.status === 'sent';
+    const sent = inRound && p.entry?.status === 'sent';
     const head = `<div class="tile-head"><div class="tile-name">${esc(p.name)}</div>${
       inRound ? `<div class="tile-time">${tileTime(p)}</div>` : `<span class="badge ${p.connected ? 'ok' : ''}">${p.connected ? 'verbunden' : 'scannen'}</span>`
     }</div>`;
@@ -122,6 +123,7 @@ function render() {
 
   let html;
   if (state.tvMode === 'scoreboard') html = renderBoard();
+  else if (state.tvMode === 'join') html = renderGrid();
   else if (r?.phase === 'finished') html = renderResults();
   else html = renderGrid();
   $('main').innerHTML = html;
@@ -133,7 +135,7 @@ function tick() {
   const r = state.round;
   $('clock').textContent = r?.phase === 'running' ? formatTime(now() - r.startAt) : r?.phase === 'finished' ? '' : '';
   const ov = $('overlay');
-  if (r?.phase === 'countdown' && state.tvMode !== 'scoreboard') {
+  if (r?.phase === 'countdown' && state.tvMode === 'round') {
     const n = Math.max(1, Math.ceil((r.startAt - now()) / 1000));
     ov.hidden = false;
     ov.innerHTML = `${n}<div class="sub">Runde ${r.no} – Handys bereit!</div>`;

@@ -83,7 +83,9 @@ app.get('/tv/:token', guard((t) => t === game.tvToken || t === game.adminToken, 
 app.get('/p/:token', guard((t) => !!game.playerByToken(t), 'play.html'));
 app.get('/healthz', (_req, res) => res.json({ ok: true }));
 app.get('/', page('home.html'));
-app.use(express.static(PUBLIC_DIR, { index: false, maxAge: '1h' }));
+// Bewusst ohne maxAge: Der Browser fragt bei jedem Laden nach (ETag). Mit einer Stunde
+// Cache lief nach einem Deploy noch altes Skript gegen den neuen Server.
+app.use(express.static(PUBLIC_DIR, { index: false }));
 
 const server = createServer(app);
 const io = new Server(server, { pingInterval: 10000, pingTimeout: 8000 });
@@ -105,8 +107,9 @@ async function adminState() {
 
 async function tvState() {
   const now = Date.now();
-  // QR-Codes nur in der Lobby für noch nicht verbundene Handys.
-  const links = game.phase === 'lobby' || game.phase === 'finished' ? await playerLinks() : [];
+  // QR-Codes für noch nicht verbundene Handys: in der Lobby und, wenn die Spielleitung
+  // das TV auf „Beitreten“ stellt, auch während einer Runde.
+  const links = game.tvShowsLinks ? await playerLinks() : [];
   return { ...game.publicState(now), links };
 }
 
@@ -206,7 +209,7 @@ io.on('connection', async (socket) => {
           game.finishRound(now);
           break;
         case 'tvMode':
-          game.tvMode = cmd.mode === 'scoreboard' ? 'scoreboard' : 'round';
+          game.setTvMode(cmd.mode);
           break;
         case 'resetHistory':
           game.resetHistory();

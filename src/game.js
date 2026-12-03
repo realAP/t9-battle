@@ -4,6 +4,8 @@ import { compare, rank } from '../public/shared/score.js';
 
 export const COUNTDOWN_MS = 3000;
 export const MAX_PLAYERS = 12;
+/** TV-Ansichten: laufende Runde, Gesamtwertung, QR-Codes zum Beitreten. */
+export const TV_MODES = ['round', 'scoreboard', 'join'];
 
 export function token() {
   return randomBytes(16).toString('base64url'); // 128 Bit
@@ -26,7 +28,7 @@ export class Game {
     this.texts = saved.texts ?? [...DEFAULT_TEXTS];
     this.history = saved.history ?? []; // abgeschlossene Runden
     this.round = null; // laufende/letzte Runde (nicht persistiert)
-    this.tvMode = 'round'; // 'round' | 'scoreboard'
+    this.tvMode = 'round'; // siehe TV_MODES
     this.connected = new Map(); // playerId → Anzahl offener Verbindungen
   }
 
@@ -81,6 +83,18 @@ export class Game {
 
   setTexts(texts) {
     this.texts = texts.map((t) => String(t).trim()).filter(Boolean).map((t) => t.slice(0, 160));
+  }
+
+  // ---------- TV ----------
+
+  /** TV-Ansicht umschalten; Unbekanntes fällt auf die Runde zurück. */
+  setTvMode(mode) {
+    this.tvMode = TV_MODES.includes(mode) ? mode : 'round';
+  }
+
+  /** Bekommt das TV die QR-Codes? In Lobby und Ergebnis immer, während der Runde nur im Beitreten-Modus. */
+  get tvShowsLinks() {
+    return this.tvMode === 'join' || this.phase === 'lobby' || this.phase === 'finished';
   }
 
   // ---------- Runde ----------
