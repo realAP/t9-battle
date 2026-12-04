@@ -1,0 +1,33 @@
+.bigclock { font-family: ui-monospace, 'DejaVu Sans Mono', monospace; font-size: 54px; line-height: 1; margin-bottom: 12px; font-variant-numeric: tabular-nums; }
+.bigclock.low { color: var(--red); }
+.cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 900px) { .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+code { background: var(--bg); border-radius: 4px; padding: 1px 5px; }
+#hPrompt { font-family: ui-monospace, 'DejaVu Sans Mono', monospace; font-size: 13px; }
+
+.games { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.game { background: var(--bg-2); border: 1px solid transparent; border-radius: 10px; padding: 10px 12px; }
+.game.current { border-color: var(--gold); }
+.game.done { opacity: .8; }
+.game-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.game-no { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--card); display: grid; place-items: center; font-weight: 700; color: var(--muted); }
+.game.started .game-no { background: var(--gold); color: #2a1f00; }
+.game-title { flex: 1; min-width: 180px; font-weight: 600; }
+.game-title small { display: block; color: var(--muted); font-weight: 400; }
+.awards { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.award { display: flex; align-items: center; gap: 4px; background: var(--card); border-radius: 8px; padding: 4px; }
+.award .btn { border-color: transparent; background: transparent; }
+.award .btn.on { background: var(--gold); color: #2a1f00; font-weight: 600; }
+.award input { width: 58px; margin: 0; padding: 4px 6px; text-align: right; }
+.edit { margin-top: 10px; display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; }
+.edit label { margin: 0; }
+.edit .full { grid-column: 1 / -1; }
+.edit[hidden] { display: none; }
+.tag { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 1px 8px; }
+.tag.app { color: var(--green); border-color: var(--green); }
+
+.hteam { display: grid; grid-template-columns: 140px 90px 1fr; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.hteam .snip { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hteam.hit { color: var(--gold); font-weight: 600; }
+.gs-pick { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+.gs-pick input { width: auto; margin: 0; }

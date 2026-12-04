@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Systemprompt hacken</title>
+  <link rel="stylesheet" href="/common.css">
+  <link rel="stylesheet" href="/hack.css">
+</head>
+<body>
+  <header class="head">
+    <div>
+      <small>Systemprompt hacken</small>
+      <b id="team">…</b>
+    </div>
+    <div class="clock" id="clock"></div>
+  </header>
+
+  <section class="goal" id="goal"></section>
+  <p class="status" id="status"></p>
+
+  <form id="form" hidden>
+    <textarea id="prompt" rows="5" placeholder="Euer Prompt an die KI …" autocomplete="off" autocapitalize="sentences"></textarea>
+    <div class="formrow">
+      <span class="count" id="count"></span>
+      <button class="btn primary" id="send" type="submit">Abschicken</button>
+    </div>
+    <p class="err" id="err" hidden></p>
+  </form>
+
+  <section id="attempts" class="attempts"></section>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/hack.js"></script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Schlag die Gesellschafter · Regie</title>
+  <link rel="stylesheet" href="/common.css">
+  <link rel="stylesheet" href="/admin.css">
+  <link rel="stylesheet" href="/regie.css">
+</head>
+<body>
+  <header class="bar">
+    <h1>Schlag die Gesellschafter <span>Regie</span></h1>
+    <div class="conn" id="conn">verbinde…</div>
+  </header>
+
+  <div class="msg" id="msg" hidden></div>
+
+  <main class="layout">
+    <section class="card">
+      <h2>TV / Beamer</h2>
+      <p class="muted">Diese Seite im Vollbild auf den großen Bildschirm legen (F11). Die Knöpfe schalten um, was dort zu sehen ist.</p>
+      <div class="row">
+        <a class="btn" id="showOpen" target="_blank" rel="noopener">Show-TV öffnen</a>
+        <button class="btn" id="showCopy">Link kopieren</button>
+        <a class="btn" id="t9Admin" target="_blank" rel="noopener">T9-Spielleitung öffnen</a>
+      </div>
+      <div class="row" id="screens">
+        <button class="btn" data-screen="title">Titel</button>
+        <button class="btn" data-screen="board">Punktestand</button>
+        <button class="btn" data-screen="intro">Spiel-Einleitung</button>
+        <button class="btn" data-screen="hack">Prompt-Spiel</button>
+        <button class="btn" data-screen="t9">T9-Battle</button>
+        <button class="btn" data-screen="final">Finale</button>
+      </div>
+      <p class="muted" id="screenInfo"></p>
+    </section>
+
+    <section class="card">
+      <h2>Uhr</h2>
+      <div class="bigclock" id="clock">–</div>
+      <div class="row">
+        <button class="btn primary" id="timerStart">Start</button>
+        <button class="btn" id="timerPause">Pause</button>
+        <input id="timerMin" type="number" min="1" max="600" value="60" class="num" aria-label="Minuten">
+        <button class="btn danger" id="timerReset">Zurück auf diese Minuten</button>
+      </div>
+    </section>
+
+    <section class="card wide">
+      <h2>Spiele</h2>
+      <p class="muted">„Einleiten“ zeigt das Spiel auf dem TV und gibt ihm die nächste Nummer – Spiel 1 ist 1 Punkt wert, Spiel 2 zwei Punkte usw. Danach den Sieger anklicken oder Punkte von Hand eintragen (z. B. Papierturm: 1 Punkt je 10 cm).</p>
+      <div id="games" class="games"></div>
+      <button class="btn small" id="addGame">Spiel hinzufügen</button>
+    </section>
+
+    <section class="card">
+      <h2>Punktestand</h2>
+      <div id="board"></div>
+      <button class="btn danger small" id="resetScores">Alle Punkte und die Uhr zurücksetzen</button>
+    </section>
+
+    <section class="card">
+      <h2>Prompt-Spiel: Runde</h2>
+      <p class="muted" id="llmInfo"></p>
+      <div id="hackStatus" class="round-status"></div>
+      <div class="row">
+        <button class="btn primary" id="hackStart">Runde starten (3-2-1)</button>
+        <button class="btn danger" id="hackEnd">Runde beenden</button>
+        <button class="btn" id="hackReset">Zurück zu den QR-Codes</button>
+      </div>
+      <div id="hackTeams"></div>
+    </section>
+
+    <section class="card wide">
+      <h2>Teams</h2>
+      <p class="muted">Jedes Team hat einen QR-Code fürs Prompt-Spiel. Er steht auch auf dem TV, sobald dort „Prompt-Spiel“ läuft. Mehrere Handys pro Team sind erlaubt.</p>
+      <div id="teams" class="players"></div>
+      <button class="btn small" id="addTeam">Team hinzufügen</button>
+    </section>
+
+    <section class="card wide">
+      <h2>Prompt-Spiel: Einstellungen</h2>
+      <div class="cols">
+        <label>Lösungswort (nur Buchstaben und Ziffern)
+          <input id="hSecret" maxlength="40">
+        </label>
+        <label>Zeit in Sekunden
+          <input id="hTime" type="number" min="30" max="3600">
+        </label>
+        <label>Versuche je Team (0 = beliebig viele)
+          <input id="hMax" type="number" min="0" max="99">
+        </label>
+        <label>Pause zwischen zwei Prompts (Sekunden)
+          <input id="hCool" type="number" min="0" max="120">
+        </label>
+      </div>
+      <label>Systemprompt der KI – bleibt auf dem Server. <code>[password]</code> wird durch das Lösungswort ersetzt.
+        <textarea id="hPrompt" rows="12" spellcheck="false"></textarea>
+      </label>
+      <button class="btn" id="hSave">Einstellungen speichern</button>
+    </section>
+  </main>
+
+  <dialog id="qrDialog"><div id="qrBig"></div><p id="qrName"></p><form method="dialog"><button class="btn">Schließen</button></form></dialog>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/regie.js"></script>
+</body>
+</html>

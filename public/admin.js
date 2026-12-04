@@ -4,6 +4,8 @@ import { untypeable } from '/shared/t9.js?v=2';
 const token = location.pathname.split('/').pop();
 const $ = (id) => document.getElementById(id);
 
+$('regieLink').href = `/regie/${token}`;
+
 let state = null;
 let offset = 0;
 let playersKey = '';

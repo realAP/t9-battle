@@ -8,6 +8,10 @@ import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
 import QRCode from 'qrcode';
 import { Game } from './src/game.js';
+import { Show } from './src/show.js';
+import { Hack } from './src/hack.js';
+import { createLlm } from './src/llm.js';
+import { SHOW_ROLES, attachShow } from './src/show-server.js';
 
 const PORT = Number(process.env.PORT ?? 2000);
 const DATA_DIR = process.env.DATA_DIR ?? fileURLToPath(new URL('./data', import.meta.url));
@@ -25,13 +29,17 @@ try {
 }
 const game = new Game(saved);
 if (process.env.ADMIN_TOKEN) game.adminToken = process.env.ADMIN_TOKEN;
+// Show-Ebene: Teams, Spiele und Punkte des Abends sowie das Prompt-Spiel. Liegen in derselben state.json.
+const show = new Show(saved.show);
+const hack = new Hack(saved.hack);
+const llm = createLlm();
 
 let saveTimer = null;
 function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
     const tmp = STATE_FILE + '.tmp';
-    await writeFile(tmp, JSON.stringify(game, null, 2));
+    await writeFile(tmp, JSON.stringify({ ...game.toJSON(), show, hack }, null, 2));
     await rename(tmp, STATE_FILE);
   }, 300);
 }
@@ -89,6 +97,7 @@ app.use(express.static(PUBLIC_DIR, { index: false }));
 
 const server = createServer(app);
 const io = new Server(server, { pingInterval: 10000, pingTimeout: 8000 });
+const showApi = attachShow({ app, io, game, show, hack, llm, save, baseUrl, qr, guard });
 
 // ---------- Broadcasts ----------
 
@@ -130,6 +139,8 @@ setInterval(() => {
 
 io.use((socket, next) => {
   const { role, token } = socket.handshake.auth ?? {};
+  const showOk = showApi.authorize(role, token); // null: keine Show-Rolle
+  if (showOk !== null) return showOk ? next() : next(new Error('unauthorized'));
   if (role === 'admin' && token === game.adminToken) return next();
   if (role === 'tv' && (token === game.tvToken || token === game.adminToken)) return next();
   if (role === 'player' && game.playerByToken(token)) return next();
@@ -138,6 +149,7 @@ io.use((socket, next) => {
 
 io.on('connection', async (socket) => {
   const { role, token } = socket.handshake.auth;
+  if (SHOW_ROLES.has(role)) return; // übernimmt src/show-server.js
 
   if (role === 'player') {
     const pid = game.playerByToken(token).id;
@@ -234,4 +246,8 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`T9-SMS-Battle läuft auf Port ${PORT}`);
   console.log(`  Admin: ${base}/admin/${game.adminToken}`);
   console.log(`  TV:    ${base}/tv/${game.tvToken}`);
+  console.log(`Schlag die Gesellschafter`);
+  console.log(`  Regie: ${base}/regie/${game.adminToken}`);
+  console.log(`  TV:    ${base}/show/${game.tvToken}`);
+  console.log(`  KI:    ${llm.info.ready ? llm.info.model : llm.info.hint}`);
 });
