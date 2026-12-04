@@ -13,11 +13,6 @@ services:
       PUBLIC_URL: ${PUBLIC_URL:-}
       # optional fester Admin-Link: /admin/<ADMIN_TOKEN>
       ADMIN_TOKEN: ${ADMIN_TOKEN:-}
-      # „Systemprompt hacken“: API-Schlüssel der Anthropic-Konsole. Ohne ihn startet keine Prompt-Runde.
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      # optional: anderes Modell, oder HACK_LLM=mock zum Proben ohne KI
-      HACK_MODEL: ${HACK_MODEL:-}
-      HACK_LLM: ${HACK_LLM:-}
     volumes:
       - t9-data:/data
     restart: unless-stopped

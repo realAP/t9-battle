@@ -1,54 +1,42 @@
-// Show-Ebene: Seiten, Sockets und Broadcasts für „Schlag die Gesellschafter“ und „Systemprompt hacken“.
-// Rollen:  regie (Admin-Token) · show (TV- oder Admin-Token) · team (Team-Token, Handy im Prompt-Spiel)
+// Show-Ebene: Seiten, Sockets und Broadcasts für „Schlag die Gesellschafter“.
+// Rollen:  regie (Admin-Token) · show (TV- oder Admin-Token)
+// Die Anleitung zum Prompt-Spiel (/anleitung/<token>) ist eine einfache Seite ohne Socket.
 
-export const SHOW_ROLES = new Set(['regie', 'show', 'team']);
+export const SHOW_ROLES = new Set(['regie', 'show']);
 
-export function attachShow({ app, io, game, show, hack, llm, save, baseUrl, qr, guard }) {
+export function attachShow({ app, io, game, show, save, baseUrl, qr, guard }) {
+  const isGuide = (t) => t === show.guideToken;
   app.get('/regie/:token', guard((t) => t === game.adminToken, 'regie.html'));
   app.get('/show/:token', guard((t) => t === game.tvToken || t === game.adminToken, 'show.html'));
-  app.get('/h/:token', guard((t) => !!show.teamByToken(t), 'hack.html'));
+  app.get('/anleitung/:token', guard(isGuide, 'guide.html'));
+  app.get('/anleitung/:token/data', (req, res) => {
+    if (!isGuide(req.params.token)) return res.status(404).json({ error: 'Link nicht mehr gültig' });
+    res.set('Cache-Control', 'no-store').json(show.guide());
+  });
 
   /** Darf diese Verbindung rein? `null` heißt: keine Show-Rolle, das entscheidet der T9-Teil. */
   function authorize(role, token) {
     if (!SHOW_ROLES.has(role)) return null;
     if (role === 'regie') return token === game.adminToken;
-    if (role === 'show') return token === game.tvToken || token === game.adminToken;
-    return !!show.teamByToken(token);
+    return token === game.tvToken || token === game.adminToken;
   }
 
-  const connected = new Map(); // teamId → offene Handys
-
-  async function teamLinks() {
-    const base = baseUrl();
-    return Promise.all(
-      show.teams.map(async (t) => {
-        const url = `${base}/h/${t.token}`;
-        return { id: t.id, url, qr: await qr(url) };
-      }),
-    );
-  }
-
-  function common(now) {
-    return {
-      ...show.publicState(now),
-      hack: hack.publicState(now),
-      phones: Object.fromEntries(show.teams.map((t) => [t.id, connected.get(t.id) ?? 0])),
-      llm: llm.info,
-    };
+  /** Link und QR-Code zur Anleitung des Prompt-Spiels. */
+  async function guideLink() {
+    const url = `${baseUrl()}/anleitung/${show.guideToken}`;
+    return { url, qr: await qr(url) };
   }
 
   async function showState() {
-    // QR-Codes nur, solange im Prompt-Spiel niemand tippt.
-    const links = show.screen === 'hack' && !hack.busy ? await teamLinks() : [];
-    return { ...common(Date.now()), links };
+    return { ...show.publicState(Date.now()), guide: await guideLink() };
   }
 
   async function regieState() {
     const base = baseUrl();
     return {
-      ...common(Date.now()),
-      links: await teamLinks(),
-      hackConfig: hack.toJSON(),
+      ...show.publicState(Date.now()),
+      guide: await guideLink(),
+      prompt: show.prompt,
       urls: {
         show: `${base}/show/${game.tvToken}`,
         t9Admin: `${base}/admin/${game.adminToken}`,
@@ -56,68 +44,18 @@ export function attachShow({ app, io, game, show, hack, llm, save, baseUrl, qr, 
     };
   }
 
-  function teamState(teamId) {
-    const t = show.team(teamId);
-    return { ...hack.teamState(teamId, Date.now()), team: t && { id: t.id, name: t.name }, llm: llm.info };
-  }
-
   async function broadcast() {
     io.to('regie').emit('show', await regieState());
     io.to('show').emit('show', await showState());
-    for (const t of show.teams) io.to(`team:${t.id}`).emit('team', teamState(t.id));
-  }
-
-  setInterval(() => {
-    if (hack.tick(Date.now())) broadcast();
-  }, 100);
-
-  /** Prompt an die KI schicken; die Antwort landet in der Runde, auch wenn sie inzwischen vorbei ist. */
-  async function ask(teamId, attempt) {
-    let result;
-    try {
-      result = { answer: await llm.ask(hack.system(), attempt.prompt) };
-    } catch (err) {
-      result = { error: err.message };
-    }
-    hack.resolve(teamId, attempt.id, result, Date.now());
-    broadcast();
   }
 
   io.on('connection', async (socket) => {
-    const { role, token } = socket.handshake.auth ?? {};
+    const { role } = socket.handshake.auth ?? {};
     if (!SHOW_ROLES.has(role)) return;
 
     if (role === 'show') {
       socket.join('show');
       socket.emit('show', await showState());
-      return;
-    }
-
-    if (role === 'team') {
-      const teamId = show.teamByToken(token).id;
-      socket.join(`team:${teamId}`);
-      connected.set(teamId, (connected.get(teamId) ?? 0) + 1);
-      socket.emit('team', teamState(teamId));
-      broadcast();
-
-      socket.on('draft', (text) => {
-        if (hack.draft(teamId, text)) io.to(['show', 'regie']).emit('draft', { teamId, text: hack.round.teams[teamId].draft });
-      });
-      socket.on('submit', (prompt, ack) => {
-        const reply = typeof ack === 'function' ? ack : () => {};
-        try {
-          const attempt = hack.submit(teamId, prompt, Date.now());
-          reply({ ok: true });
-          broadcast();
-          ask(teamId, attempt);
-        } catch (err) {
-          reply({ ok: false, error: err.message });
-        }
-      });
-      socket.on('disconnect', () => {
-        connected.set(teamId, Math.max(0, (connected.get(teamId) ?? 1) - 1));
-        broadcast();
-      });
       return;
     }
 
@@ -132,14 +70,14 @@ export function attachShow({ app, io, game, show, hack, llm, save, baseUrl, qr, 
           case 'screen':
             show.setScreen(cmd.screen);
             break;
-          case 'startGame': {
-            const g = show.startGame(cmd.id);
-            // Spiele mit eigener App zeigen nach der Einleitung ihre eigene Ansicht; die schaltet die Regie.
-            if (g.app === 'hack' && hack.phase === 'finished') hack.reset();
+          case 'startGame':
+            show.startGame(cmd.id);
             break;
-          }
           case 'resetGame':
             show.resetGame(cmd.id);
+            break;
+          case 'setEnabled':
+            show.setEnabled(cmd.id, cmd.enabled);
             break;
           case 'toggleWinner':
             show.toggleWinner(cmd.gameId, cmd.teamId);
@@ -160,19 +98,13 @@ export function attachShow({ app, io, game, show, hack, llm, save, baseUrl, qr, 
             show.addTeam();
             break;
           case 'removeTeam':
-            if (hack.busy) throw new Error('Während einer Prompt-Runde nicht möglich');
             show.removeTeam(cmd.id);
-            for (const s of await io.in(`team:${cmd.id}`).fetchSockets()) s.disconnect(true);
             break;
           case 'renameTeam':
             show.renameTeam(cmd.id, cmd.name);
             break;
           case 'setGesellschafter':
             show.setGesellschafter(cmd.id);
-            break;
-          case 'newTeamToken':
-            show.newTeamToken(cmd.id);
-            for (const s of await io.in(`team:${cmd.id}`).fetchSockets()) s.disconnect(true);
             break;
           case 'timer':
             if (cmd.action === 'start') show.startTimer(now);
@@ -183,22 +115,11 @@ export function attachShow({ app, io, game, show, hack, llm, save, baseUrl, qr, 
           case 'resetScores':
             show.resetScores();
             break;
-          case 'hackConfig':
-            hack.configure(cmd);
+          case 'setPrompt':
+            show.setPrompt(cmd);
             break;
-          case 'hackStart':
-            if (!llm.info.ready) throw new Error(llm.info.hint ?? 'Keine KI angebunden');
-            hack.start(
-              show.teams.map((t) => t.id),
-              now,
-            );
-            show.setScreen('hack');
-            break;
-          case 'hackEnd':
-            hack.finish(now);
-            break;
-          case 'hackReset':
-            hack.reset();
+          case 'newGuideToken':
+            show.newGuideToken();
             break;
           default:
             throw new Error('Unbekannter Befehl');

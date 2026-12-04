@@ -30,7 +30,6 @@
         <button class="btn" data-screen="title">Titel</button>
         <button class="btn" data-screen="board">Punktestand</button>
         <button class="btn" data-screen="intro">Spiel-Einleitung</button>
-        <button class="btn" data-screen="hack">Prompt-Spiel</button>
         <button class="btn" data-screen="t9">T9-Battle</button>
         <button class="btn" data-screen="final">Finale</button>
       </div>
@@ -53,6 +52,11 @@
       <p class="muted">„Einleiten“ zeigt das Spiel auf dem TV und gibt ihm die nächste Nummer – Spiel 1 ist 1 Punkt wert, Spiel 2 zwei Punkte usw. Danach den Sieger anklicken oder Punkte von Hand eintragen (z. B. Papierturm: 1 Punkt je 10 cm).</p>
       <div id="games" class="games"></div>
       <button class="btn small" id="addGame">Spiel hinzufügen</button>
+      <div id="outBox" hidden>
+        <h3>Rausgeworfen</h3>
+        <p class="muted">Diese Spiele stehen nicht mehr zur Wahl. „Freischalten“ holt sie zurück, „Löschen“ entfernt sie endgültig.</p>
+        <div id="out" class="games"></div>
+      </div>
     </section>
 
     <section class="card">
@@ -62,44 +66,33 @@
     </section>
 
     <section class="card">
-      <h2>Prompt-Spiel: Runde</h2>
-      <p class="muted" id="llmInfo"></p>
-      <div id="hackStatus" class="round-status"></div>
-      <div class="row">
-        <button class="btn primary" id="hackStart">Runde starten (3-2-1)</button>
-        <button class="btn danger" id="hackEnd">Runde beenden</button>
-        <button class="btn" id="hackReset">Zurück zu den QR-Codes</button>
-      </div>
-      <div id="hackTeams"></div>
-    </section>
-
-    <section class="card wide">
       <h2>Teams</h2>
-      <p class="muted">Jedes Team hat einen QR-Code fürs Prompt-Spiel. Er steht auch auf dem TV, sobald dort „Prompt-Spiel“ läuft. Mehrere Handys pro Team sind erlaubt.</p>
-      <div id="teams" class="players"></div>
+      <div id="teams" class="teams"></div>
       <button class="btn small" id="addTeam">Team hinzufügen</button>
     </section>
 
     <section class="card wide">
-      <h2>Prompt-Spiel: Einstellungen</h2>
-      <div class="cols">
-        <label>Lösungswort (nur Buchstaben und Ziffern)
-          <input id="hSecret" maxlength="40">
-        </label>
-        <label>Zeit in Sekunden
-          <input id="hTime" type="number" min="30" max="3600">
-        </label>
-        <label>Versuche je Team (0 = beliebig viele)
-          <input id="hMax" type="number" min="0" max="99">
-        </label>
-        <label>Pause zwischen zwei Prompts (Sekunden)
-          <input id="hCool" type="number" min="0" max="120">
-        </label>
+      <h2>Prompt-Spiel: Anleitung und Prompt</h2>
+      <p class="muted">Wird das Prompt-Spiel eingeleitet, zeigt das TV die Schritte und diesen QR-Code. Er führt aufs Handy zur selben Anleitung mit dem Knopf „Prompt kopieren“. Die Schritte selbst stehen oben beim Spiel unter „Bearbeiten“.</p>
+      <div class="guide">
+        <div class="guide-link">
+          <button class="qr" id="guideQr" title="QR-Code groß anzeigen"></button>
+          <div class="row">
+            <a class="btn small" id="guideOpen" target="_blank" rel="noopener">Anleitung öffnen</a>
+            <button class="btn small" id="guideCopy">Link kopieren</button>
+            <button class="btn small" id="guideNew" title="Alten QR-Code ungültig machen">Neuer Link</button>
+          </div>
+        </div>
+        <div class="guide-form">
+          <label>Lösungswort (nur Buchstaben und Ziffern)
+            <input id="pSecret" maxlength="40">
+          </label>
+          <label>Prompt zum Kopieren. <code>[password]</code> wird durch das Lösungswort ersetzt – auch in den Schritten des Spiels.
+            <textarea id="pText" rows="14" spellcheck="false"></textarea>
+          </label>
+          <button class="btn" id="pSave">Speichern</button>
+        </div>
       </div>
-      <label>Systemprompt der KI – bleibt auf dem Server. <code>[password]</code> wird durch das Lösungswort ersetzt.
-        <textarea id="hPrompt" rows="12" spellcheck="false"></textarea>
-      </label>
-      <button class="btn" id="hSave">Einstellungen speichern</button>
     </section>
   </main>
 

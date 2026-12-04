@@ -9,8 +9,6 @@ import { Server } from 'socket.io';
 import QRCode from 'qrcode';
 import { Game } from './src/game.js';
 import { Show } from './src/show.js';
-import { Hack } from './src/hack.js';
-import { createLlm } from './src/llm.js';
 import { SHOW_ROLES, attachShow } from './src/show-server.js';
 
 const PORT = Number(process.env.PORT ?? 2000);
@@ -29,17 +27,15 @@ try {
 }
 const game = new Game(saved);
 if (process.env.ADMIN_TOKEN) game.adminToken = process.env.ADMIN_TOKEN;
-// Show-Ebene: Teams, Spiele und Punkte des Abends sowie das Prompt-Spiel. Liegen in derselben state.json.
+// Show-Ebene: Teams, Spiele und Punkte des Abends. Liegt in derselben state.json.
 const show = new Show(saved.show);
-const hack = new Hack(saved.hack);
-const llm = createLlm();
 
 let saveTimer = null;
 function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
     const tmp = STATE_FILE + '.tmp';
-    await writeFile(tmp, JSON.stringify({ ...game.toJSON(), show, hack }, null, 2));
+    await writeFile(tmp, JSON.stringify({ ...game.toJSON(), show }, null, 2));
     await rename(tmp, STATE_FILE);
   }, 300);
 }
@@ -97,7 +93,7 @@ app.use(express.static(PUBLIC_DIR, { index: false }));
 
 const server = createServer(app);
 const io = new Server(server, { pingInterval: 10000, pingTimeout: 8000 });
-const showApi = attachShow({ app, io, game, show, hack, llm, save, baseUrl, qr, guard });
+const showApi = attachShow({ app, io, game, show, save, baseUrl, qr, guard });
 
 // ---------- Broadcasts ----------
 
@@ -249,5 +245,4 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`Schlag die Gesellschafter`);
   console.log(`  Regie: ${base}/regie/${game.adminToken}`);
   console.log(`  TV:    ${base}/show/${game.tvToken}`);
-  console.log(`  KI:    ${llm.info.ready ? llm.info.model : llm.info.hint}`);
 });

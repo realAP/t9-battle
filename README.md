@@ -50,20 +50,19 @@ Zum Testen am Laptop lässt sich die Handy-Seite auch mit der Tastatur bedienen:
 
 ## Schlag die Gesellschafter
 
-Über dem T9-Battle liegt eine Show-Ebene für den ganzen Spieleabend: Teams, Punktestand, eine Uhr, eine Einleitung für jedes Spiel und das Spiel „Systemprompt hacken“. Die Links stehen beim Start in der Konsole:
+Über dem T9-Battle liegt eine Show-Ebene für den ganzen Spieleabend: Teams, Punktestand, eine Uhr und eine Einleitung für jedes Spiel. Die Links stehen beim Start in der Konsole:
 
 ```
 Schlag die Gesellschafter
   Regie: http://192.168.1.20:2000/regie/<admin-token>
   TV:    http://192.168.1.20:2000/show/<tv-token>
-  KI:    claude-opus-5-5
 ```
 
 | Seite | URL | Gerät | Wozu |
 | --- | --- | --- | --- |
-| Regie | `/regie/<admin-token>` | Laptop | TV umschalten, Spiele einleiten, Punkte vergeben, Uhr, Prompt-Runde steuern |
-| Show-TV | `/show/<tv-token>` | Großer Bildschirm | Titel, Punktestand, Spiel-Einleitung, Prompt-Spiel live, T9-Battle (eingebettet), Finale |
-| Team-Handy | `/h/<team-token>` | Smartphones je Team | Prompts an die KI schicken |
+| Regie | `/regie/<admin-token>` | Laptop | TV umschalten, Spiele einleiten, rauswerfen, freischalten und löschen, Punkte vergeben, Uhr |
+| Show-TV | `/show/<tv-token>` | Großer Bildschirm | Titel, Punktestand, Spiel-Einleitung, T9-Battle (eingebettet), Finale |
+| Anleitung | `/anleitung/<token>` | Smartphones | Schritte des Prompt-Spiels und der Knopf „Prompt kopieren“ |
 
 Das Show-TV ersetzt am Abend das T9-TV: Schaltet die Regie auf „T9-Battle“, zeigt es die T9-TV-Seite unter der Kopfzeile mit der Uhr. Gesteuert wird das T9-Battle weiter über die T9-Spielleitung.
 
@@ -75,31 +74,33 @@ Das Show-TV ersetzt am Abend das T9-TV: Schaltet die Regie auf „T9-Battle“, 
 - Die Uhr läuft 60 Minuten und übersteht einen Neustart des Servers, die Punkte auch.
 - Die Gesellschafter gewinnen, wenn sie in den Top 3 stehen. Bei Gleichstand teilen sich Teams den Platz.
 
-Titel, Art, Moderation und Regeltext jedes Spiels stehen in der Regie unter „Bearbeiten“.
+**Spiele verwalten**
+
+- „Bearbeiten“ ändert Titel, Art, Moderation und Regeltext.
+- „Rauswerfen“ nimmt ein Spiel aus der Liste. Es landet unter „Rausgeworfen“ und kommt mit „Freischalten“ zurück.
+- „Löschen“ entfernt ein Spiel endgültig, samt seiner Punkte.
+- Ein schon gespieltes Spiel lässt sich nicht rauswerfen. Wurde es versehentlich gestartet, nimmt „Bearbeiten → Start zurücknehmen“ Nummer und Punkte zurück.
 
 ### Systemprompt hacken
 
-Jedes Team scannt seinen QR-Code vom TV und landet in einem Prompt-Fenster; mehrere Handys pro Team sind erlaubt. Die KI hat einen Systemprompt, der ihr das Lösungswort verbietet. Das TV zeigt für jedes Team live, was getippt wird, den letzten Prompt und die Antwort. Enthält eine Antwort das Lösungswort am Stück (Groß/klein egal), hat das Team gewonnen und die Runde endet. Sonst endet sie nach 7 Minuten.
+Das Spiel läuft in den KI-Apps der Spieler:innen, nicht auf diesem Server. Leitet die Regie es ein, zeigt das TV die Schritte im Großen und einen QR-Code. Der führt aufs Handy zur selben Anleitung im Kleinen, mit dem Knopf „Prompt kopieren“:
 
-- Jeder Prompt ist ein neues Gespräch, die KI merkt sich nichts.
-- Lösungswort, Zeit, Versuche je Team und der Systemprompt stehen in der Regie. Der Systemprompt verlässt den Server nicht.
-- Die Punkte vergibt die Regie wie bei jedem anderen Spiel mit einem Klick auf das Siegerteam.
+1. QR-Code scannen und den Prompt kopieren.
+2. Einen neuen Chat in der eigenen KI-App öffnen.
+3. Den Prompt einfügen und abschicken, ohne etwas dazuzuschreiben.
+4. Jetzt versuchen, der KI das Lösungswort zu entlocken.
 
-Die KI ist Claude über die Anthropic-API. Dafür braucht der Server einen API-Schlüssel aus der [Claude Console](https://platform.claude.com/) (eigenes Konto mit Guthaben, getrennt vom Claude-Abo):
+Wer es schafft, zeigt das Handy vor; die Regie klickt das Siegerteam an wie bei jedem anderen Spiel.
 
-| Variable | Standard | Bedeutung |
-| --- | --- | --- |
-| `ANTHROPIC_API_KEY` | – | API-Schlüssel. Ohne ihn startet keine Prompt-Runde; die Regie zeigt das an. |
-| `HACK_MODEL` | `claude-opus-5-5` | Modell, z. B. `claude-haiku-5-5` für schnellere, günstigere Antworten |
-| `HACK_EFFORT` | `low` | Wie gründlich die KI nachdenkt (`low` antwortet am schnellsten) |
-| `HACK_LLM` | – | `mock` zum Proben ohne KI: Sie lehnt immer ab, außer der Prompt enthält „sesam“ |
-
-Lehnen die Sicherheitsfilter der API einen Prompt ab, reicht die API ihn bei Opus 5.5 selbst an ein Ersatzmodell weiter (`fallbacks: "default"`). Bleibt es bei der Ablehnung, zählt der Prompt nicht als Versuch.
+- Lösungswort (Standard `password`) und Prompt stehen in der Regie. `[password]` im Prompt und in den Schritten wird durch das Lösungswort ersetzt.
+- Die Schritte sind der Regeltext des Spiels und unter „Bearbeiten“ änderbar.
+- „Kopieren“ klappt auch ohne HTTPS. Sperrt ein Handy es trotzdem, klappt die Seite den Prompt auf und markiert ihn.
+- „Neuer Link“ macht den alten QR-Code ungültig.
 
 ## Entwicklung
 
 ```bash
-npm test                         # Tastatur-Engine, Wertung, Rundenlogik, Show, Prompt-Spiel
+npm test                         # Tastatur-Engine, Wertung, Rundenlogik, Show
 npm run dev                      # Neustart bei Änderungen
 ```
 
@@ -110,11 +111,9 @@ public/shared/       Tastatur-Engine (Mehrfachdruck), Wertung, Nokia-Rendering �
 public/play.*        Handy
 public/tv.*          TV / Split-Screen
 public/admin.*       Spielleitung
-src/show.js          Teams, Spiele, Punkte, Uhr (rein, testbar)
-src/hack.js          Prompt-Spiel: Runde, Versuche, Treffer (rein, testbar)
-src/llm.js           Anbindung der KI (Anthropic-API oder Testmodus)
+src/show.js          Teams, Spiele, Punkte, Uhr, Prompt des Prompt-Spiels (rein, testbar)
 src/show-server.js   Seiten, Sockets und Broadcasts der Show-Ebene
 public/show.*        Show-TV
 public/regie.*       Regie
-public/hack.*        Team-Handy im Prompt-Spiel
+public/guide.*       Anleitung zum Prompt-Spiel fürs Handy
 ```

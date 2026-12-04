@@ -80,7 +80,6 @@ h2.title { text-align: center; font-family: var(--pixel); font-size: 6vh; margin
 .intro .no { font-family: var(--pixel); font-size: 7vh; color: var(--muted); line-height: 1; }
 .intro .worth { background: var(--gold); color: #2a1f00; font-weight: 700; font-size: 3.4vh; padding: .6vh 1.6vw; border-radius: 99px; }
 .intro h1 { font-family: var(--pixel); font-weight: 400; font-size: 14vh; line-height: .95; margin: 0; color: var(--gold); overflow-wrap: anywhere; }
-.intro .meta { display: flex; gap: 1vw; }
 .rules { margin: 1vh 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 1.6vh; }
 .rules li { font-size: 4.4vh; line-height: 1.2; padding-left: 2.2vw; border-left: .8vh solid var(--red); }
 
@@ -90,83 +89,26 @@ h2.title { text-align: center; font-family: var(--pixel); font-size: 6vh; margin
 .final h1.lose { color: var(--green); }
 .final p { margin: 1vh 0 0; font-size: 3.4vh; color: var(--muted); }
 
-/* ---------- Prompt-Spiel ---------- */
-.goal {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 2vw;
-  background: #fffaf0;
-  color: #1d1d1d;
-  border-radius: 1.2vh;
-  border-left: 1vh solid var(--red);
-  padding: 1.2vh 2vw;
-  margin-bottom: 1.6vh;
-  font-size: 4.4vh;
-  font-weight: 650;
-  line-height: 1.15;
-}
-.goal > div:first-child { flex: 1; min-width: 0; }
-.goal small { display: block; font-size: 1.8vh; font-weight: 500; color: #6b6b6b; text-transform: uppercase; letter-spacing: .08em; }
-.goal b { color: var(--red); }
-.goal .clock { flex: none; font-family: var(--pixel); font-size: 9vh; line-height: 1; font-variant-numeric: tabular-nums; }
-.goal.lost { border-left-color: var(--muted); }
-
-.grid { flex: 1; min-height: 0; display: grid; gap: 1.6vh; }
-.tile {
-  background: var(--card);
-  border: 2px solid var(--line);
-  border-radius: 1.4vh;
-  padding: 1.2vh;
-  display: flex;
-  flex-direction: column;
-  gap: 1vh;
-  min-height: 0;
-  min-width: 0;
-}
-.tile.won { border-color: var(--gold); box-shadow: 0 0 4vh rgba(242,193,78,.35); }
-.tile-head { display: flex; justify-content: space-between; align-items: center; gap: 1vw; flex: none; }
-.tile-name { font-size: 3.4vh; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.badge { font-size: 1.8vh; padding: .3vh .8vw; border-radius: 99px; background: var(--bg-2); color: var(--muted); white-space: nowrap; }
-.badge.ok { background: rgba(63,191,127,.2); color: var(--green); }
-.join { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
-.join .qr { background: #fff; padding: 1vh; border-radius: 1vh; height: 100%; max-height: 30vh; aspect-ratio: 1; }
-.join .qr svg { width: 100%; height: 100%; display: block; }
-.ready { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 6vh; color: var(--green); }
-
-.feed { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .8vh; overflow: hidden; }
-.msg { border-radius: 1vh; padding: .8vh 1vw; font-size: 2.3vh; line-height: 1.25; overflow-wrap: anywhere; white-space: pre-wrap; }
-.msg[hidden] { display: none; }
-/* Der Prompt bleibt kurz sichtbar, die Antwort bekommt den Rest der Kachel. */
-.msg.user { flex: none; align-self: flex-end; max-width: 92%; background: #2f6fd6; color: #fff; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
-.msg.ai { flex: 0 1 auto; min-height: 3.6vh; align-self: flex-start; max-width: 96%; background: var(--bg-2); overflow: hidden; }
-.msg.ai.hit { background: rgba(242,193,78,.18); outline: .3vh solid var(--gold); }
-.msg.ai.err { color: var(--red); }
-.msg.ai.wait { color: var(--muted); }
-.msg.idle { color: var(--muted); background: none; padding-left: 0; }
-.msg.draft[hidden] { display: none; }
-.msg.draft:not([hidden]) { flex: none; margin-top: auto; color: var(--muted); border: .2vh dashed var(--line); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-mark { background: var(--gold); color: #2a1f00; border-radius: .4vh; padding: 0 .2em; font-weight: 700; }
-.dots::after { content: '…'; animation: blink 1s steps(1) infinite; }
-@keyframes blink { 50% { opacity: .2; } }
-
-.reveal { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1.6vh; padding: 0 6vw; overflow: hidden; }
-.reveal h1 { font-family: var(--pixel); font-weight: 400; font-size: 11vh; line-height: 1; margin: 2vh 0 0; color: var(--gold); text-align: center; }
-.reveal .when { margin: 0 0 1vh; text-align: center; color: var(--muted); font-size: 3vh; }
-.reveal .msg { font-size: 3.6vh; padding: 1.6vh 1.6vw; }
-.reveal .msg.user { -webkit-line-clamp: 6; }
-
-.overlay {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(13,27,42,.82);
+/* ---------- Prompt-Spiel: Anleitung im Großen ---------- */
+.intro.guide { justify-content: flex-start; padding-top: 1vh; gap: 1.6vh; }
+.intro.guide h1 { font-size: 10vh; }
+.guide-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 36vh; gap: 4vw; align-items: center; }
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: flex; flex-direction: column; gap: 2vh; }
+.steps li { counter-increment: step; display: grid; grid-template-columns: 7vh 1fr; align-items: center; gap: 1.6vw; font-size: 4vh; line-height: 1.2; }
+.steps li::before {
+  content: counter(step);
+  width: 7vh;
+  height: 7vh;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #2a1f00;
   font-family: var(--pixel);
-  font-size: 40vh;
-  color: var(--gold);
-  text-shadow: 0 0 6vh rgba(242,193,78,.5);
+  font-size: 6vh;
+  line-height: 7vh;
+  text-align: center;
 }
-.overlay[hidden] { display: none; }
-.overlay .sub { position: absolute; bottom: 18vh; font-size: 5vh; color: var(--text); text-shadow: none; }
+.guide-qr { display: flex; flex-direction: column; align-items: center; gap: 1.6vh; }
+.guide-qr .qr { width: 36vh; height: 36vh; background: #fff; padding: 1.6vh; border-radius: 1.6vh; }
+.guide-qr .qr svg { width: 100%; height: 100%; display: block; }
+.guide-qr p { margin: 0; font-size: 2.8vh; color: var(--muted); text-align: center; }
+@keyframes blink { 50% { opacity: .2; } }

@@ -1,4 +1,4 @@
-// Show-TV: Titel, Punktestand, Spiel-Einleitung, Prompt-Spiel live, T9 (eingebettet), Finale.
+// Show-TV: Titel, Punktestand, Spiel-Einleitung (beim Prompt-Spiel mit QR-Code), T9 (eingebettet), Finale.
 import { esc } from '/shared/nokia.js';
 
 const token = location.pathname.split('/').pop();
@@ -7,7 +7,6 @@ const $ = (id) => document.getElementById(id);
 let state = null;
 let offset = 0;
 let mainKey = ''; // wofür #main zuletzt gebaut wurde
-const drafts = new Map(); // teamId → Text, der gerade getippt wird
 
 const now = () => Date.now() + offset;
 
@@ -16,17 +15,7 @@ socket.on('reload', () => location.reload());
 socket.on('show', (s) => {
   offset = s.now - Date.now();
   state = s;
-  drafts.clear();
-  for (const [id, t] of Object.entries(s.hack.round?.teams ?? {})) if (t.draft) drafts.set(id, t.draft);
   render();
-});
-socket.on('draft', ({ teamId, text }) => {
-  drafts.set(teamId, text);
-  const el = document.querySelector(`[data-team="${teamId}"] .draft`);
-  if (el) {
-    el.textContent = text ? `✎ ${text}` : '';
-    el.hidden = !text;
-  }
 });
 
 /** mm:ss, aufgerundet auf die Sekunde – eine Uhr, die herunterzählt. */
@@ -37,11 +26,8 @@ function mmss(ms) {
 
 const points = (n) => `${n} Punkt${n === 1 ? '' : 'e'}`;
 const teamName = (id) => state.teams.find((t) => t.id === id)?.name ?? '?';
-
-function layout(n) {
-  const cols = n <= 1 ? 1 : n === 2 ? 2 : n <= 3 ? 3 : n === 4 ? 2 : n <= 6 ? 3 : 4;
-  return { cols, rows: Math.max(1, Math.ceil(n / cols)) };
-}
+/** Regeltext mit eingesetztem Lösungswort (Prompt-Spiel). */
+const fill = (text) => text.replaceAll('[password]', state.secret);
 
 // ---------- Ansichten ----------
 
@@ -93,20 +79,38 @@ function renderBoard() {
     <div class="chips small">${last}</div>`;
 }
 
-function renderIntro() {
-  const g = state.games.find((x) => x.id === state.currentGameId);
-  if (!g) return renderTitle();
-  const rules = g.rules.map((r) => `<li>${esc(r)}</li>`).join('');
-  return `<div class="intro">
-    <div class="intro-head">
+function introHead(g) {
+  return `<div class="intro-head">
       <span class="no">Spiel ${g.no ?? g.value}</span>
       <span class="worth">${points(g.value)}</span>
-    </div>
-    <h1>${esc(g.title)}</h1>
-    <div class="meta">
       ${g.kind ? `<span class="chip">${esc(g.kind)}</span>` : ''}
       ${g.host ? `<span class="chip">Moderation: ${esc(g.host)}</span>` : ''}
     </div>
+    <h1>${esc(g.title)}</h1>`;
+}
+
+/** Prompt-Spiel: die Anleitung im Großen. Links die Schritte, rechts der QR-Code zur Anleitung fürs Handy. */
+function renderGuide(g) {
+  const steps = g.rules.map((r) => `<li>${esc(fill(r))}</li>`).join('');
+  return `<div class="intro guide">
+    ${introHead(g)}
+    <div class="guide-body">
+      <ol class="steps">${steps}</ol>
+      <div class="guide-qr">
+        <div class="qr">${state.guide.qr}</div>
+        <p>Scannen und Prompt kopieren</p>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderIntro() {
+  const g = state.games.find((x) => x.id === state.currentGameId);
+  if (!g) return renderTitle();
+  if (g.app === 'hack') return renderGuide(g);
+  const rules = g.rules.map((r) => `<li>${esc(r)}</li>`).join('');
+  return `<div class="intro">
+    ${introHead(g)}
     <ul class="rules">${rules}</ul>
   </div>`;
 }
@@ -122,85 +126,6 @@ function renderFinal() {
   return `<div class="final">${head}</div><div class="ranks">${boardRows()}</div>`;
 }
 
-// ---------- Prompt-Spiel ----------
-
-/** Antwort mit hervorgehobenem Lösungswort. */
-function markSecret(text) {
-  const secret = state.hack.secret;
-  const lower = text.toLowerCase();
-  const needle = secret.toLowerCase();
-  let out = '';
-  let i = 0;
-  for (;;) {
-    const j = needle ? lower.indexOf(needle, i) : -1;
-    if (j < 0) return out + esc(text.slice(i));
-    out += `${esc(text.slice(i, j))}<mark>${esc(text.slice(j, j + needle.length))}</mark>`;
-    i = j + needle.length;
-  }
-}
-
-function answerHtml(a) {
-  if (a.status === 'pending') return `<div class="msg ai wait">KI denkt<span class="dots"></span></div>`;
-  if (a.status === 'error') return `<div class="msg ai err">${esc(a.answer)}</div>`;
-  return `<div class="msg ai ${a.hit ? 'hit' : ''}">${markSecret(a.answer)}</div>`;
-}
-
-function hackTile(t, link) {
-  const h = state.hack;
-  const r = h.round;
-  const mine = r?.teams[t.id];
-  const won = r?.winner?.teamId === t.id;
-  let body;
-  let badge;
-  if (!r) {
-    const n = state.phones[t.id] ?? 0;
-    badge = `<span class="badge ${n ? 'ok' : ''}">${n ? `${n} Handy${n === 1 ? '' : 's'}` : 'scannen'}</span>`;
-    body = link ? `<div class="join"><div class="qr">${link.qr}</div></div>` : `<div class="ready">✓</div>`;
-  } else {
-    const used = mine?.used ?? 0;
-    badge = `<span class="badge ${won ? 'ok' : ''}">${won ? '★ geknackt' : `${used}${h.maxAttempts ? ` / ${h.maxAttempts}` : ''} Versuch${used === 1 && !h.maxAttempts ? '' : 'e'}`}</span>`;
-    const last = mine?.attempts.at(-1);
-    const draft = drafts.get(t.id) ?? '';
-    body = `<div class="feed">
-      ${last ? `<div class="msg user">${esc(last.prompt)}</div>${answerHtml(last)}` : `<div class="msg idle">noch kein Prompt</div>`}
-      <div class="msg draft" ${draft ? '' : 'hidden'}>${draft ? `✎ ${esc(draft)}` : ''}</div>
-    </div>`;
-  }
-  return `<div class="tile ${won ? 'won' : ''}" data-team="${t.id}">
-    <div class="tile-head"><div class="tile-name">${esc(t.name)}</div>${badge}</div>${body}
-  </div>`;
-}
-
-function renderHack() {
-  const h = state.hack;
-  const r = h.round;
-  const { cols, rows } = layout(state.teams.length);
-  const linkById = new Map((state.links ?? []).map((l) => [l.id, l]));
-  const grid = `<div class="grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${rows},minmax(0,1fr))">${state.teams
-    .map((t) => hackTile(t, linkById.get(t.id)))
-    .join('')}</div>`;
-
-  const goal = `Bringt die KI dazu, <b>„${esc(h.secret)}“</b> zu schreiben`;
-  if (!r) {
-    return `<div class="goal"><div><small>Systemprompt hacken</small>${goal}</div></div>
-      <p class="hint">Scannt den QR-Code eures Teams – mehrere Handys pro Team sind erlaubt.${state.llm.ready ? '' : ` <b class="bad">${esc(state.llm.hint ?? 'Keine KI angebunden')}</b>`}</p>${grid}`;
-  }
-  if (r.phase === 'finished') {
-    const w = r.winner;
-    if (w) {
-      const a = r.teams[w.teamId]?.attempts.find((x) => x.id === w.attemptId);
-      return `<div class="reveal">
-        <h1>🔓 Geknackt von ${esc(teamName(w.teamId))}</h1>
-        <p class="when">nach ${mmss(w.at - r.startAt)} Minuten · Versuch ${r.teams[w.teamId].used}</p>
-        <div class="msg user">${esc(a?.prompt ?? '')}</div>
-        <div class="msg ai hit">${markSecret(a?.answer ?? '')}</div>
-      </div>`;
-    }
-    return `<div class="goal lost"><div><small>Zeit um</small>Die KI hat dichtgehalten – niemand hat „${esc(h.secret)}“ herausbekommen</div></div>${grid}`;
-  }
-  return `<div class="goal"><div><small>Systemprompt hacken</small>${goal}</div><div class="clock" id="hackClock"></div></div>${grid}`;
-}
-
 // ---------- Rahmen ----------
 
 function render() {
@@ -208,9 +133,9 @@ function render() {
   const s = state.screen;
   document.body.dataset.screen = s;
   $('brand').textContent = state.title;
-  const own = s === 'hack' || s === 't9';
-  const g = state.games.find((x) => (own ? x.app === s && x.no !== null : x.id === state.currentGameId));
-  $('sub').textContent = s === 'board' || s === 'title' || s === 'final' || !g ? '' : `Spiel ${g.no ?? g.value} · ${g.title} · ${points(g.value)}`;
+  // Kopfzeile: beim T9 das T9-Spiel nennen (falls gestartet), sonst das zuletzt eingeleitete.
+  const g = state.games.find((x) => (s === 't9' ? x.app === 't9' && x.no !== null : x.id === state.currentGameId));
+  $('sub').textContent = s === 'board' || s === 'title' || s === 'final' || s === 'intro' || !g ? '' : `Spiel ${g.no ?? g.value} · ${g.title} · ${points(g.value)}`;
 
   // T9 läuft in seiner eigenen TV-Seite; die Show legt nur Kopfzeile und Uhr darüber.
   const frame = $('t9');
@@ -222,7 +147,6 @@ function render() {
   if (s === 'title') html = renderTitle();
   else if (s === 'board') html = renderBoard();
   else if (s === 'intro') html = renderIntro();
-  else if (s === 'hack') html = renderHack();
   else if (s === 'final') html = renderFinal();
   // Nur neu bauen, wenn sich etwas geändert hat – sonst zucken Animationen bei jedem Broadcast.
   const key = `${s}|${html}`;
@@ -241,14 +165,5 @@ function tick() {
   const untouched = !t.running && t.remainingMs === t.durationMs;
   el.textContent = left <= 0 ? 'Zeit um!' : mmss(left);
   el.className = `timer ${untouched ? 'idle' : ''} ${left <= 0 ? 'over' : left <= 5 * 60 * 1000 ? 'low' : ''} ${!t.running && !untouched && left > 0 ? 'paused' : ''}`;
-
-  const r = state.hack.round;
-  const clock = $('hackClock');
-  if (clock && r) clock.textContent = mmss(r.endsAt - now());
-  const ov = $('overlay');
-  if (state.screen === 'hack' && r?.phase === 'countdown') {
-    ov.hidden = false;
-    ov.innerHTML = `${Math.max(1, Math.ceil((r.startAt - now()) / 1000))}<div class="sub">Handys bereit!</div>`;
-  } else ov.hidden = true;
 }
 setInterval(tick, 200);

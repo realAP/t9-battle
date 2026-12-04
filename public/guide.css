@@ -1,0 +1,26 @@
+body { max-width: 640px; margin: 0 auto; padding: 16px 16px calc(28px + env(safe-area-inset-bottom)); font-size: 17px; line-height: 1.35; }
+header small { display: block; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+h1 { margin: 2px 0 14px; font-size: 26px; color: var(--gold); }
+.goal { background: #fffaf0; color: #1d1d1d; border-left: 6px solid var(--red); border-radius: 8px; padding: 10px 12px; font-weight: 600; }
+.goal[hidden] { display: none; }
+.goal b { color: var(--red); }
+.btn.copy { display: block; width: 100%; margin-top: 16px; padding: 16px; font-size: 19px; border-radius: 12px; }
+.status { min-height: 1.4em; margin: 8px 0 0; color: var(--muted); font-size: 15px; }
+.status.ok { color: var(--green); }
+.status.err { color: var(--red); }
+.steps { margin: 14px 0 0; padding: 0; list-style: none; counter-reset: step; display: flex; flex-direction: column; gap: 12px; }
+.steps li { counter-increment: step; display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; }
+.steps li::before {
+  content: counter(step);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #2a1f00;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+details { margin-top: 22px; }
+summary { color: var(--muted); cursor: pointer; padding: 6px 0; }
+textarea { display: block; width: 100%; margin-top: 8px; background: var(--bg-2); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: 13px/1.4 ui-monospace, 'DejaVu Sans Mono', monospace; resize: vertical; }

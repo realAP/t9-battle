@@ -1,4 +1,5 @@
-// Regie für „Schlag die Gesellschafter“: TV umschalten, Spiele einleiten, Punkte vergeben, Uhr, Prompt-Spiel.
+// Regie für „Schlag die Gesellschafter“: TV umschalten, Spiele einleiten, rauswerfen und freischalten,
+// Punkte vergeben, Uhr, Prompt und Anleitung fürs Prompt-Spiel.
 import { esc } from '/shared/nokia.js';
 
 const token = location.pathname.split('/').pop();
@@ -8,7 +9,7 @@ let state = null;
 let offset = 0;
 let gamesKey = '';
 let teamsKey = '';
-let configKey = '';
+let promptKey = '';
 const openEdit = new Set(); // Spiele, deren Bearbeiten-Bereich offen ist
 
 const now = () => Date.now() + offset;
@@ -54,7 +55,8 @@ function mmss(ms) {
 }
 
 const points = (n) => `${n} Punkt${n === 1 ? '' : 'e'}`;
-const SCREEN_NAMES = { title: 'Titel', board: 'Punktestand', intro: 'Spiel-Einleitung', hack: 'Prompt-Spiel', t9: 'T9-Battle', final: 'Finale' };
+const SCREEN_NAMES = { title: 'Titel', board: 'Punktestand', intro: 'Spiel-Einleitung', t9: 'T9-Battle', final: 'Finale' };
+const APP_TAGS = { hack: 'mit QR-Code: Anleitung und Prompt', t9: 'mit Handys: T9' };
 
 // ---------- Rendering ----------
 
@@ -67,53 +69,69 @@ function render() {
   renderGames();
   renderBoard();
   renderTeams();
-  renderHack();
-  renderConfig();
+  renderPrompt();
   tick();
+}
+
+function gameRow(g) {
+  const started = g.no !== null;
+  const current = g.id === state.currentGameId;
+  const awards = started
+    ? `<div class="awards">${state.teams
+        .map((t) => {
+          const p = g.awards[t.id] ?? 0;
+          return `<span class="award" data-team="${t.id}">
+            <button class="btn small ${p ? 'on' : ''}" data-act="win" title="Sieger an/aus: ${points(g.value)}">${esc(t.name)}</button>
+            <input type="number" min="0" max="999" value="${p}" data-act="pts" aria-label="Punkte ${esc(t.name)}">
+          </span>`;
+        })
+        .join('')}</div>`
+    : '';
+  const edit = `<div class="edit" ${openEdit.has(g.id) ? '' : 'hidden'}>
+      <label>Titel <input data-f="title" maxlength="60" value="${esc(g.title)}"></label>
+      <label>Art <input data-f="kind" maxlength="20" value="${esc(g.kind)}"></label>
+      <label>Moderation <input data-f="host" maxlength="40" value="${esc(g.host)}"></label>
+      <label class="full">${g.app === 'hack' ? 'Schritte der Anleitung (TV und Handy)' : 'Regeln fürs TV'} – eine pro Zeile <textarea data-f="rules" rows="5">${esc(g.rules.join('\n'))}</textarea></label>
+      <div class="row full">
+        <button class="btn small primary" data-act="save">Speichern</button>
+        ${started ? `<button class="btn small danger" data-act="reset" title="Nummer und Punkte dieses Spiels zurücknehmen">Start zurücknehmen</button>` : ''}
+        <button class="btn small danger" data-act="remove">Spiel löschen</button>
+      </div>
+    </div>`;
+  return `<div class="game ${started ? 'started' : ''} ${current ? 'current' : ''}" data-id="${g.id}">
+    <div class="game-head">
+      <div class="game-no">${started ? g.no : '–'}</div>
+      <div class="game-title">${esc(g.title)}<small>${esc([g.kind, g.host && `Moderation ${g.host}`, started ? points(g.value) : `wäre ${points(g.value)} wert`].filter(Boolean).join(' · '))}</small></div>
+      ${g.app ? `<span class="tag app">${APP_TAGS[g.app]}</span>` : ''}
+      <button class="btn small ${started ? '' : 'primary'}" data-act="start">${started ? 'Einleitung zeigen' : 'Einleiten'}</button>
+      ${g.app === 't9' ? `<button class="btn small" data-act="t9">TV: T9-Battle</button>` : ''}
+      <button class="btn small" data-act="edit">Bearbeiten</button>
+      ${started ? '' : `<button class="btn small" data-act="out" title="Aus der Liste nehmen – lässt sich wieder freischalten">Rauswerfen</button>`}
+    </div>${awards}${edit}
+  </div>`;
+}
+
+function outRow(g) {
+  return `<div class="game out" data-id="${g.id}">
+    <div class="game-head">
+      <div class="game-no">✕</div>
+      <div class="game-title"><s>${esc(g.title)}</s><small>${esc([g.kind, g.host && `Moderation ${g.host}`].filter(Boolean).join(' · '))}</small></div>
+      <button class="btn small primary" data-act="in">Freischalten</button>
+      <button class="btn small danger" data-act="remove">Löschen</button>
+    </div>
+  </div>`;
 }
 
 function renderGames() {
   const key = JSON.stringify([state.games, state.teams, state.currentGameId, [...openEdit]]);
-  if (key === gamesKey || $('games').contains(document.activeElement) && document.activeElement.matches('input, textarea')) return;
+  const editing = $('games').contains(document.activeElement) && document.activeElement.matches('input, textarea');
+  if (key === gamesKey || editing) return;
   gamesKey = key;
-  $('games').innerHTML = state.games
-    .map((g) => {
-      const started = g.no !== null;
-      const current = g.id === state.currentGameId;
-      const awards = started
-        ? `<div class="awards">${state.teams
-            .map((t) => {
-              const p = g.awards[t.id] ?? 0;
-              return `<span class="award" data-team="${t.id}">
-                <button class="btn small ${p ? 'on' : ''}" data-act="win" title="Sieger an/aus: ${points(g.value)}">${esc(t.name)}</button>
-                <input type="number" min="0" max="999" value="${p}" data-act="pts" aria-label="Punkte ${esc(t.name)}">
-              </span>`;
-            })
-            .join('')}</div>`
-        : '';
-      const edit = `<div class="edit" ${openEdit.has(g.id) ? '' : 'hidden'}>
-          <label>Titel <input data-f="title" maxlength="60" value="${esc(g.title)}"></label>
-          <label>Art <input data-f="kind" maxlength="20" value="${esc(g.kind)}"></label>
-          <label>Moderation <input data-f="host" maxlength="40" value="${esc(g.host)}"></label>
-          <label class="full">Regeln fürs TV – eine pro Zeile <textarea data-f="rules" rows="4">${esc(g.rules.join('\n'))}</textarea></label>
-          <div class="row full">
-            <button class="btn small primary" data-act="save">Speichern</button>
-            ${started ? `<button class="btn small danger" data-act="reset" title="Nummer und Punkte dieses Spiels zurücknehmen">Start zurücknehmen</button>` : ''}
-            <button class="btn small danger" data-act="remove">Spiel löschen</button>
-          </div>
-        </div>`;
-      return `<div class="game ${started ? 'started' : ''} ${current ? 'current' : ''}" data-id="${g.id}">
-        <div class="game-head">
-          <div class="game-no">${started ? g.no : '–'}</div>
-          <div class="game-title">${esc(g.title)}<small>${esc([g.kind, g.host && `Moderation ${g.host}`, started ? points(g.value) : `wäre ${points(g.value)} wert`].filter(Boolean).join(' · '))}</small></div>
-          ${g.app ? `<span class="tag app">${g.app === 'hack' ? 'mit Handys: Prompt-Spiel' : 'mit Handys: T9'}</span>` : ''}
-          <button class="btn small ${started ? '' : 'primary'}" data-act="start">${started ? 'Einleitung zeigen' : 'Einleiten'}</button>
-          ${g.app ? `<button class="btn small" data-act="app">TV: ${g.app === 'hack' ? 'Prompt-Spiel' : 'T9-Battle'}</button>` : ''}
-          <button class="btn small" data-act="edit">Bearbeiten</button>
-        </div>${awards}${edit}
-      </div>`;
-    })
-    .join('');
+  const active = state.games.filter((g) => g.enabled);
+  const out = state.games.filter((g) => !g.enabled);
+  $('games').innerHTML = active.map(gameRow).join('') || '<p class="muted">Kein Spiel in der Liste.</p>';
+  $('out').innerHTML = out.map(outRow).join('');
+  $('outBox').hidden = !out.length;
 }
 
 function renderBoard() {
@@ -125,83 +143,29 @@ function renderBoard() {
 }
 
 function renderTeams() {
-  const linkById = new Map(state.links.map((l) => [l.id, l]));
-  const key = JSON.stringify(state.teams.map((t) => [t, linkById.get(t.id)?.url]));
-  if (key !== teamsKey && !$('teams').contains(document.activeElement)) {
-    teamsKey = key;
-    $('teams').innerHTML = state.teams
-      .map((t) => {
-        const l = linkById.get(t.id);
-        return `<div class="player" data-id="${t.id}">
-          <button class="qr" data-act="qr" title="QR-Code groß anzeigen">${l?.qr ?? ''}</button>
-          <div class="pinfo">
-            <label>Name <input value="${esc(t.name)}" maxlength="24" data-act="name"></label>
-            <label class="gs-pick"><input type="radio" name="gs" data-act="gs" ${t.gesellschafter ? 'checked' : ''}> Das sind die Gesellschafter</label>
-            <div class="status" data-status></div>
-            <div class="row">
-              <button class="btn small" data-act="copy">Link kopieren</button>
-              <button class="btn small" data-act="token" title="Alten Link ungültig machen">Neuer Link</button>
-              <button class="btn small danger" data-act="remove">Entfernen</button>
-            </div>
-          </div>
-        </div>`;
-      })
-      .join('');
-  }
-  for (const t of state.teams) {
-    const el = document.querySelector(`.player[data-id="${t.id}"] [data-status]`);
-    const n = state.phones[t.id] ?? 0;
-    if (el) {
-      el.textContent = n ? `● ${n} Handy${n === 1 ? '' : 's'} verbunden` : '○ noch kein Handy verbunden';
-      el.className = `status ${n ? 'ok' : ''}`;
-    }
-  }
+  const key = JSON.stringify(state.teams);
+  const typing = $('teams').contains(document.activeElement) && document.activeElement.matches('input[type="text"]');
+  if (key === teamsKey || typing) return;
+  teamsKey = key;
+  $('teams').innerHTML = state.teams
+    .map(
+      (t) => `<div class="team" data-id="${t.id}">
+        <input type="text" value="${esc(t.name)}" maxlength="24" data-act="name" aria-label="Teamname">
+        <label title="Dieses Team sind die Gesellschafter"><input type="radio" name="gs" data-act="gs" ${t.gesellschafter ? 'checked' : ''}> Gesellschafter</label>
+        <button class="btn small danger" data-act="remove">Entfernen</button>
+      </div>`,
+    )
+    .join('');
 }
 
-function renderHack() {
-  const h = state.hack;
-  const r = h.round;
-  const busy = h.phase === 'countdown' || h.phase === 'running';
-  $('llmInfo').innerHTML = state.llm.ready ? `KI: ${esc(state.llm.model)}` : `<span class="warn">${esc(state.llm.hint ?? 'Keine KI angebunden')} – ohne sie startet keine Runde.</span>`;
-  $('hackStart').hidden = busy;
-  $('hackStart').disabled = !state.llm.ready;
-  $('hackEnd').hidden = !busy;
-  $('hackEnd').textContent = h.phase === 'countdown' ? 'Countdown abbrechen' : 'Runde beenden';
-  $('hackReset').hidden = h.phase !== 'finished';
-
-  let status = `Noch keine Runde. Lösungswort: „${esc(h.secret)}“, ${mmss(h.timeLimitSec * 1000)} Minuten.`;
-  if (h.phase === 'countdown') status = 'Countdown läuft…';
-  if (h.phase === 'running') status = `Runde läuft – noch <span id="hackClock"></span>`;
-  if (h.phase === 'finished') {
-    const w = r.winner && state.teams.find((t) => t.id === r.winner.teamId);
-    status = w ? `🔓 <b>${esc(w.name)}</b> hat die KI nach ${mmss(r.winner.at - r.startAt)} geknackt. Oben beim Spiel als Sieger anklicken.` : 'Zeit um – niemand hat die KI geknackt.';
-  }
-  $('hackStatus').innerHTML = status;
-
-  $('hackTeams').innerHTML = r
-    ? state.teams
-        .map((t) => {
-          const x = r.teams[t.id];
-          if (!x) return '';
-          const last = x.attempts.at(-1);
-          const snip = !last ? '–' : last.status === 'pending' ? 'KI denkt…' : last.answer;
-          return `<div class="hteam ${r.winner?.teamId === t.id ? 'hit' : ''}"><b>${esc(t.name)}</b><span>${x.used} Versuch${x.used === 1 ? '' : 'e'}</span><span class="snip" title="${esc(last?.prompt ?? '')}">${esc(snip)}</span></div>`;
-        })
-        .join('')
-    : '';
-}
-
-function renderConfig() {
-  const c = state.hackConfig;
-  const key = JSON.stringify(c);
-  if (key === configKey) return;
-  configKey = key;
-  const set = (id, v) => { if (document.activeElement !== $(id)) $(id).value = v; };
-  set('hSecret', c.secret);
-  set('hTime', c.timeLimitSec);
-  set('hMax', c.maxAttempts);
-  set('hCool', c.cooldownSec);
-  set('hPrompt', c.systemPrompt);
+function renderPrompt() {
+  $('guideQr').innerHTML = state.guide.qr;
+  $('guideOpen').href = state.guide.url;
+  const key = JSON.stringify([state.secret, state.prompt]);
+  if (key === promptKey) return;
+  promptKey = key;
+  if (document.activeElement !== $('pSecret')) $('pSecret').value = state.secret;
+  if (document.activeElement !== $('pText')) $('pText').value = state.prompt;
 }
 
 function tick() {
@@ -212,9 +176,6 @@ function tick() {
   $('clock').className = `bigclock ${left <= 5 * 60 * 1000 ? 'low' : ''}`;
   $('timerStart').disabled = t.running || left <= 0;
   $('timerPause').disabled = !t.running;
-  const hc = $('hackClock');
-  const r = state.hack.round;
-  if (hc && r) hc.textContent = mmss(r.endsAt - now());
 }
 setInterval(tick, 250);
 
@@ -231,21 +192,20 @@ $('timerReset').onclick = () => confirm(`Uhr auf ${$('timerMin').value} Minuten 
 $('addGame').onclick = () => cmd('addGame');
 $('addTeam').onclick = () => cmd('addTeam');
 $('resetScores').onclick = () => confirm('Wirklich alle Punkte, Spielnummern und die Uhr zurücksetzen?') && cmd('resetScores');
-$('hackStart').onclick = () => cmd('hackStart');
-$('hackEnd').onclick = () => cmd('hackEnd');
-$('hackReset').onclick = () => cmd('hackReset');
-$('hSave').onclick = () => {
-  configKey = '';
-  cmd('hackConfig', {
-    secret: $('hSecret').value,
-    timeLimitSec: Number($('hTime').value),
-    maxAttempts: Number($('hMax').value),
-    cooldownSec: Number($('hCool').value),
-    systemPrompt: $('hPrompt').value,
-  }).then((res) => res?.ok && flash('Einstellungen gespeichert'));
+
+$('guideCopy').onclick = () => copy(state.guide.url);
+$('guideNew').onclick = () => confirm('Neuen Link zur Anleitung erzeugen? Der alte QR-Code funktioniert dann nicht mehr.') && cmd('newGuideToken');
+$('guideQr').onclick = () => {
+  $('qrBig').innerHTML = state.guide.qr;
+  $('qrName').textContent = state.guide.url;
+  $('qrDialog').showModal();
+};
+$('pSave').onclick = () => {
+  promptKey = '';
+  cmd('setPrompt', { secret: $('pSecret').value, prompt: $('pText').value }).then((res) => res?.ok && flash('Gespeichert'));
 };
 
-$('games').addEventListener('click', (e) => {
+function onGameClick(e) {
   const btn = e.target.closest('button[data-act]');
   const el = e.target.closest('.game');
   if (!btn || !el) return;
@@ -255,8 +215,8 @@ $('games').addEventListener('click', (e) => {
     case 'start':
       cmd('startGame', { id });
       break;
-    case 'app':
-      cmd('screen', { screen: g.app });
+    case 't9':
+      cmd('screen', { screen: 't9' });
       break;
     case 'win':
       cmd('toggleWinner', { gameId: id, teamId: btn.closest('.award').dataset.team });
@@ -273,14 +233,23 @@ $('games').addEventListener('click', (e) => {
       cmd('updateGame', { id, title: f('title'), kind: f('kind'), host: f('host'), rules: f('rules').split('\n') });
       break;
     }
+    case 'out':
+      openEdit.delete(id);
+      cmd('setEnabled', { id, enabled: false });
+      break;
+    case 'in':
+      cmd('setEnabled', { id, enabled: true });
+      break;
     case 'reset':
       if (confirm(`Start von „${g.title}“ zurücknehmen? Nummer und Punkte dieses Spiels gehen verloren.`)) cmd('resetGame', { id });
       break;
     case 'remove':
-      if (confirm(`„${g.title}“ löschen?`)) cmd('removeGame', { id });
+      if (confirm(`„${g.title}“ endgültig löschen?${g.no !== null ? ' Die Punkte dieses Spiels gehen verloren.' : ''}`)) cmd('removeGame', { id });
       break;
   }
-});
+}
+$('games').addEventListener('click', onGameClick);
+$('out').addEventListener('click', onGameClick);
 $('games').addEventListener('change', (e) => {
   if (e.target.dataset.act !== 'pts') return;
   gamesKey = '';
@@ -289,30 +258,14 @@ $('games').addEventListener('change', (e) => {
 $('games').addEventListener('focusout', () => setTimeout(() => state && renderGames(), 0));
 
 $('teams').addEventListener('click', (e) => {
-  const btn = e.target.closest('[data-act]');
-  const id = e.target.closest('.player')?.dataset.id;
-  if (!btn || !id) return;
+  const btn = e.target.closest('button[data-act="remove"]');
+  if (!btn) return;
+  const id = btn.closest('.team').dataset.id;
   const t = state.teams.find((x) => x.id === id);
-  const link = state.links.find((l) => l.id === id);
-  switch (btn.dataset.act) {
-    case 'qr':
-      $('qrBig').innerHTML = link.qr;
-      $('qrName').textContent = `${t.name} · ${link.url}`;
-      $('qrDialog').showModal();
-      break;
-    case 'copy':
-      copy(link.url);
-      break;
-    case 'token':
-      if (confirm(`Neuen Link für ${t.name} erzeugen? Der alte QR-Code funktioniert dann nicht mehr.`)) cmd('newTeamToken', { id });
-      break;
-    case 'remove':
-      if (confirm(`${t.name} entfernen? Die Punkte des Teams gehen verloren.`)) cmd('removeTeam', { id });
-      break;
-  }
+  if (confirm(`${t.name} entfernen? Die Punkte des Teams gehen verloren.`)) cmd('removeTeam', { id });
 });
 $('teams').addEventListener('change', (e) => {
-  const id = e.target.closest('.player')?.dataset.id;
+  const id = e.target.closest('.team')?.dataset.id;
   if (e.target.dataset.act === 'name') cmd('renameTeam', { id, name: e.target.value });
   if (e.target.dataset.act === 'gs') cmd('setGesellschafter', { id });
 });
